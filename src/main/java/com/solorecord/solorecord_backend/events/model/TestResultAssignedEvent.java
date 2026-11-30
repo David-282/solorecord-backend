@@ -9,10 +9,11 @@ public record TestResultAssignedEvent(
         Instant occurredAt,
         UUID resultId,
         UUID doctorId,
-        UUID facilityId
+        UUID facilityId,
+        UUID adminId
 ) {
 
-    public static TestResultAssignedEvent of(UUID resultId, UUID doctorId, UUID facilityId) {
-        return new TestResultAssignedEvent(UUID.randomUUID(), Instant.now(), resultId, doctorId, facilityId);
+    public static TestResultAssignedEvent of(UUID resultId, UUID doctorId, UUID facilityId, UUID adminId) {
+        return new TestResultAssignedEvent(UUID.randomUUID(), Instant.now(), resultId, doctorId, facilityId, adminId);
     }
 }

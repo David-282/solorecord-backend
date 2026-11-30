@@ -11,12 +11,13 @@ public record TestResultCompletedEvent(
         UUID patientId,
         UUID facilityId,
         String testType,
-        UUID reviewingDoctorId
+        UUID reviewingDoctorId,
+        UUID labTechId
 ) {
 
     public static TestResultCompletedEvent of(UUID resultId, UUID patientId, UUID facilityId,
-                                              String testType, UUID reviewingDoctorId) {
+                                              String testType, UUID reviewingDoctorId, UUID labTechId) {
         return new TestResultCompletedEvent(UUID.randomUUID(), Instant.now(),
-                resultId, patientId, facilityId, testType, reviewingDoctorId);
+                resultId, patientId, facilityId, testType, reviewingDoctorId, labTechId);
     }
 }

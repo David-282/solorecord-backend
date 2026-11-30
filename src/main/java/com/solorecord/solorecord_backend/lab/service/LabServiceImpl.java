@@ -1,6 +1,10 @@
 package com.solorecord.solorecord_backend.lab.service;
 
+import com.solorecord.solorecord_backend.events.model.AccessAttemptDeniedEvent;
+import com.solorecord.solorecord_backend.events.model.LabOrderCreatedEvent;
+import com.solorecord.solorecord_backend.events.model.RecordViewedEvent;
 import com.solorecord.solorecord_backend.events.model.TestResultAssignedEvent;
+import com.solorecord.solorecord_backend.events.model.TestResultEnteredEvent;
 import com.solorecord.solorecord_backend.events.model.TestResultCompletedEvent;
 import com.solorecord.solorecord_backend.events.publisher.EventPublisher;
 import com.solorecord.solorecord_backend.identity.data.model.AccountStatus;
@@ -48,6 +52,7 @@ public class LabServiceImpl implements LabService {
     @Transactional
     public TestOrderResponse createOrder(UUID doctorId, UUID facilityId, TestOrderRequest request) {
         if (!accessGrantService.hasActiveAccess(doctorId, facilityId, request.patientId())) {
+            eventPublisher.publish(AccessAttemptDeniedEvent.of(doctorId, request.patientId(), facilityId, "order a lab test"));
             throw new LabAccessDeniedException("You do not have active access to this patient's record");
         }
 
@@ -55,6 +60,7 @@ public class LabServiceImpl implements LabService {
 
         TestOrder saved = orderRepository.save(new TestOrder(
                 request.patientId(), doctorId, facilityId, request.testType(), otherName, request.notes()));
+        eventPublisher.publish(LabOrderCreatedEvent.of(saved.getId(), saved.getPatientId(), doctorId, facilityId));
         return toResponse(saved);
     }
 
@@ -80,6 +86,7 @@ public class LabServiceImpl implements LabService {
                 order.getPatientId(), labTechId, facilityId, order.getId(),
                 order.getTestType(), order.getOtherTestName(),
                 request.resultValue().strip(), order.getDoctorId()));
+        eventPublisher.publish(TestResultEnteredEvent.of(saved.getId(), saved.getPatientId(), labTechId, facilityId, orderId));
         return toResponse(saved);
     }
 
@@ -95,6 +102,7 @@ public class LabServiceImpl implements LabService {
         TestResult saved = resultRepository.save(new TestResult(
                 request.patientId(), labTechId, facilityId, null,
                 request.testType(), otherName, request.resultValue().strip(), null));
+        eventPublisher.publish(TestResultEnteredEvent.of(saved.getId(), saved.getPatientId(), labTechId, facilityId, null));
         return toResponse(saved);
     }
 
@@ -125,13 +133,13 @@ public class LabServiceImpl implements LabService {
 
         eventPublisher.publish(TestResultCompletedEvent.of(
                 result.getId(), result.getPatientId(), result.getFacilityId(),
-                result.getTestType().name(), result.getReviewingDoctorId()));
+                result.getTestType().name(), result.getReviewingDoctorId(), labTechId));
         return toResponse(result);
     }
 
     @Override
     @Transactional
-    public TestResultResponse routeResult(UUID adminFacilityId, UUID resultId, UUID doctorId) {
+    public TestResultResponse routeResult(UUID adminId, UUID adminFacilityId, UUID resultId, UUID doctorId) {
         TestResult result = resultRepository.findByIdAndFacilityId(resultId, adminFacilityId)
                 .orElseThrow(() -> new ResultNotFoundException("Result not found"));
 
@@ -151,16 +159,19 @@ public class LabServiceImpl implements LabService {
         }
 
         result.routeTo(doctorId);
-        eventPublisher.publish(TestResultAssignedEvent.of(result.getId(), doctorId, adminFacilityId));
+        eventPublisher.publish(TestResultAssignedEvent.of(result.getId(), doctorId, adminFacilityId, adminId));
         return toResponse(result);
     }
 
+    // Not read-only: the view is written to the audit trail in this transaction.
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public List<TestResultResponse> getResultsForDoctor(UUID doctorId, UUID facilityId, UUID patientId) {
         if (!accessGrantService.hasActiveAccess(doctorId, facilityId, patientId)) {
+            eventPublisher.publish(AccessAttemptDeniedEvent.of(doctorId, patientId, facilityId, "view lab results"));
             throw new LabAccessDeniedException("You do not have active access to this patient's record");
         }
+        eventPublisher.publish(RecordViewedEvent.of(doctorId, patientId, facilityId, "LAB_RESULTS"));
         return completedResults(patientId);
     }
 

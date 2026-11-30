@@ -83,8 +83,9 @@ public class LabController {
     public ResponseEntity<TestResultResponse> routeResult(@PathVariable UUID resultId,
                                                           @Valid @RequestBody RouteResultRequest request,
                                                           @AuthenticationPrincipal CustomUserDetails principal) {
+        User admin = principal.getUser();
         return ResponseEntity.ok(labService.routeResult(
-                principal.getUser().getFacilityId(), resultId, request.doctorId()));
+                admin.getId(), admin.getFacilityId(), resultId, request.doctorId()));
     }
 
     @GetMapping("/patients/{patientId}/results")

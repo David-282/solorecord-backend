@@ -1,7 +1,9 @@
 package com.solorecord.solorecord_backend.identity.service;
 
 
+import com.solorecord.solorecord_backend.events.model.StaffDeactivatedEvent;
 import com.solorecord.solorecord_backend.events.model.StaffOnboardedEvent;
+import com.solorecord.solorecord_backend.events.model.StaffReactivatedEvent;
 import com.solorecord.solorecord_backend.events.publisher.EventPublisher;
 import com.solorecord.solorecord_backend.facility.dto.request.StaffOnboardingRequest;
 import com.solorecord.solorecord_backend.facility.service.FacilityService;
@@ -135,6 +137,7 @@ public class UserServiceImpl implements UserService {
             throw new InvalidAccountStateException("Only active accounts can be deactivated");
         }
         user.deactivate();
+        eventPublisher.publish(StaffDeactivatedEvent.of(user.getId(), adminId, facilityId));
     }
 
     @Transactional
@@ -145,6 +148,7 @@ public class UserServiceImpl implements UserService {
             throw new InvalidAccountStateException("Only deactivated accounts can be reactivated");
         }
         user.activate();
+        eventPublisher.publish(StaffReactivatedEvent.of(user.getId(), adminId, facilityId));
     }
 
     @Override
@@ -246,6 +250,7 @@ public class UserServiceImpl implements UserService {
 
         userRepository.save(user);
 
-        eventPublisher.publish(StaffOnboardedEvent.of(user.getEmail(), user.getFullName(), facilityName));
+        eventPublisher.publish(StaffOnboardedEvent.of(user.getEmail(), user.getFullName(), facilityName,
+                user.getId(), facilityAdminId, facilityId));
     }
 }

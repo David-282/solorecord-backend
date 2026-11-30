@@ -28,7 +28,7 @@ public interface LabService {
 
     TestResultResponse completeResult(UUID labTechId, UUID facilityId, UUID resultId);
 
-    TestResultResponse routeResult(UUID adminFacilityId, UUID resultId, UUID doctorId);
+    TestResultResponse routeResult(UUID adminId, UUID adminFacilityId, UUID resultId, UUID doctorId);
 
     List<TestResultResponse> getResultsForDoctor(UUID doctorId, UUID facilityId, UUID patientId);
 

@@ -11,12 +11,13 @@ public record FacilityRejectedEvent(
         String facilityName,
         String adminFullName,
         String adminEmail,
-        String rejectionReason
+        String rejectionReason,
+        UUID reviewedBy
 ) {
 
     public static FacilityRejectedEvent of(UUID facilityId, String facilityName, String adminFullName,
-                                           String adminEmail, String rejectionReason) {
+                                           String adminEmail, String rejectionReason, UUID reviewedBy) {
         return new FacilityRejectedEvent(UUID.randomUUID(), Instant.now(), facilityId, facilityName,
-                adminFullName, adminEmail, rejectionReason);
+                adminFullName, adminEmail, rejectionReason, reviewedBy);
     }
 }
