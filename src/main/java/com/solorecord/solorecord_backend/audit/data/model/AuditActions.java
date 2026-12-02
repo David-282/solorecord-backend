@@ -28,4 +28,12 @@ public final class AuditActions {
     public static final String STAFF_ONBOARDED = "STAFF_ONBOARDED";
     public static final String STAFF_DEACTIVATED = "STAFF_DEACTIVATED";
     public static final String STAFF_REACTIVATED = "STAFF_REACTIVATED";
+
+    public static final String OUTBREAK_ALERT_RAISED = "OUTBREAK_ALERT_RAISED";
+    public static final String OUTBREAK_ALERT_ESCALATED = "OUTBREAK_ALERT_ESCALATED";
+    public static final String OUTBREAK_ALERT_DISMISSED = "OUTBREAK_ALERT_DISMISSED";
+    public static final String OUTBREAK_ALERT_REVIEWED = "OUTBREAK_ALERT_REVIEWED";
+
+    /** Actor for actions the system takes by itself, such as raising an outbreak alert. */
+    public static final java.util.UUID SYSTEM_ACTOR = new java.util.UUID(0L, 0L);
 }

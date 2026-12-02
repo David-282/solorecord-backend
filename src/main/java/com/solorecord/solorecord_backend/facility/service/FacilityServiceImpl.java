@@ -13,6 +13,8 @@ import com.solorecord.solorecord_backend.facility.dto.response.FacilityOnboardin
 import com.solorecord.solorecord_backend.facility.dto.response.PendingFacilityResponse;
 import com.solorecord.solorecord_backend.facility.exception.*;
 import com.solorecord.solorecord_backend.facility.location.repository.LgaRepository;
+import com.solorecord.solorecord_backend.facility.location.repository.StateRepository;
+import com.solorecord.solorecord_backend.facility.dto.response.FacilityAreaResponse;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +31,7 @@ public class FacilityServiceImpl implements FacilityService{
 
     private final FacilityRepository facilityRepo;
     private final LgaRepository lgaRepo;
+    private final StateRepository stateRepo;
     private final EventPublisher eventPublisher;
 
 
@@ -100,6 +103,30 @@ public class FacilityServiceImpl implements FacilityService{
                 facility.getAdminFullName(),
                 facility.getAdminEmail(),
                 facility.getAdminPhone());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FacilityAreaResponse getFacilityArea(UUID facilityId) {
+        Facility facility = facilityRepo.findById(facilityId)
+                .orElseThrow(() -> new FacilityDoesNotExsitEception("The said facility is not valid"));
+        var lga = lgaRepo.findById(facility.getLgaId())
+                .orElseThrow(() -> new FacilityDoesNotExsitEception("The facility's LGA is not valid"));
+        var state = stateRepo.findById(lga.getStateId())
+                .orElseThrow(() -> new FacilityDoesNotExsitEception("The facility's state is not valid"));
+        return new FacilityAreaResponse(lga.getId(), lga.getName(), state.getId(), state.getName());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> getApprovedFacilityIdsInLga(UUID lgaId) {
+        return facilityRepo.findIdsByStatusAndLgaId(FacilityStatus.APPROVED, lgaId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> getApprovedFacilityIdsInState(UUID stateId) {
+        return facilityRepo.findIdsByStatusAndStateId(FacilityStatus.APPROVED, stateId);
     }
 
     @Override

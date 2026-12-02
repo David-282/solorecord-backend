@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public record TestResultResponse(
         UUID id, UUID patientId, UUID labTechId, UUID facilityId, UUID testOrderId,
-        TestType testType, String otherTestName, String resultValue, ResultStatus status,
+        TestType testType, String otherTestName, String resultValue, Boolean positive, ResultStatus status,
         LocalDateTime enteredAt, LocalDateTime completedAt, UUID reviewingDoctorId
 ) {
 }

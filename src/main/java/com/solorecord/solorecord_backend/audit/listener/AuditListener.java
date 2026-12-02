@@ -121,6 +121,26 @@ public class AuditListener {
     }
 
     @EventListener
+    public void on(OutbreakAlertRaisedEvent e) {
+        audit.log(SYSTEM_ACTOR, OUTBREAK_ALERT_RAISED, "OutbreakAlert", e.alertId(), null, null, null);
+    }
+
+    @EventListener
+    public void on(OutbreakAlertEscalatedEvent e) {
+        audit.log(e.adminId(), OUTBREAK_ALERT_ESCALATED, "OutbreakAlert", e.alertId(), null, e.facilityId(), null);
+    }
+
+    @EventListener
+    public void on(OutbreakAlertDismissedEvent e) {
+        audit.log(e.adminId(), OUTBREAK_ALERT_DISMISSED, "OutbreakAlert", e.alertId(), null, e.facilityId(), null);
+    }
+
+    @EventListener
+    public void on(OutbreakAlertReviewedEvent e) {
+        audit.log(e.superAdminId(), OUTBREAK_ALERT_REVIEWED, "OutbreakAlert", e.alertId(), null, null, e.decision());
+    }
+
+    @EventListener
     public void on(AccessAttemptDeniedEvent e) {
         try {
             audit.logInNewTransaction(e.doctorId(), ACCESS_ATTEMPT_DENIED, "Patient", e.patientId(),

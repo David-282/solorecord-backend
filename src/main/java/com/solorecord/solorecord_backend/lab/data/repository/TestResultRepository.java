@@ -2,9 +2,12 @@ package com.solorecord.solorecord_backend.lab.data.repository;
 
 import com.solorecord.solorecord_backend.lab.data.model.ResultStatus;
 import com.solorecord.solorecord_backend.lab.data.model.TestResult;
+import com.solorecord.solorecord_backend.lab.data.model.TestType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +20,9 @@ public interface TestResultRepository extends JpaRepository<TestResult, UUID> {
     boolean existsByTestOrderId(UUID testOrderId);
 
     boolean existsByIdAndPatientIdAndStatus(UUID id, UUID patientId, ResultStatus status);
+
+    long countByTestTypeAndStatusAndPositiveTrueAndCompletedAtGreaterThanEqualAndFacilityIdIn(
+            TestType testType, ResultStatus status, LocalDateTime since, Collection<UUID> facilityIds);
 
     List<TestResult> findByPatientIdAndStatusOrderByCompletedAtDesc(UUID patientId, ResultStatus status);
 }

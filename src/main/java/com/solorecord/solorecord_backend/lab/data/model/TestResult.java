@@ -46,6 +46,9 @@ public class TestResult {
     @Column(nullable = false, length = 2000)
     private String resultValue;
 
+    /** Whether the disease was found. Null only on results entered before this field existed. */
+    private Boolean positive;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ResultStatus status;
@@ -59,7 +62,8 @@ public class TestResult {
     private UUID reviewingDoctorId;
 
     public TestResult(UUID patientId, UUID labTechId, UUID facilityId, UUID testOrderId,
-                      TestType testType, String otherTestName, String resultValue, UUID reviewingDoctorId) {
+                      TestType testType, String otherTestName, String resultValue, Boolean positive,
+                      UUID reviewingDoctorId) {
         this.patientId = patientId;
         this.labTechId = labTechId;
         this.facilityId = facilityId;
@@ -67,6 +71,7 @@ public class TestResult {
         this.testType = testType;
         this.otherTestName = otherTestName;
         this.resultValue = resultValue;
+        this.positive = positive;
         this.reviewingDoctorId = reviewingDoctorId;
         this.status = ResultStatus.PENDING;
     }
@@ -75,8 +80,9 @@ public class TestResult {
         return status == ResultStatus.COMPLETED;
     }
 
-    public void updateResultValue(String resultValue) {
+    public void updateResult(String resultValue, Boolean positive) {
         this.resultValue = resultValue;
+        this.positive = positive;
     }
 
     public void markCompleted() {
