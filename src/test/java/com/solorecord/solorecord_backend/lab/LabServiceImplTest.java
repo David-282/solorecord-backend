@@ -187,19 +187,19 @@ class LabServiceImplTest {
         when(resultRepository.findByIdAndFacilityId(any(), any())).thenReturn(Optional.of(pending));
 
         assertThrows(InvalidLabStateException.class, () ->
-                service.routeResult(facilityId, UUID.randomUUID(), reviewer));
+                service.routeResult(UUID.randomUUID(), facilityId, UUID.randomUUID(), reviewer));
 
         pending.markCompleted();
         when(userService.getUserByFacilityId(facilityId)).thenReturn(List.of(
                 new UserResponse("Lab Person", "l@x.com", AccountStatus.ACTIVE, "LAB_TECHNICIAN", reviewer)));
 
         assertThrows(InvalidReviewerException.class, () ->
-                service.routeResult(facilityId, UUID.randomUUID(), reviewer));
+                service.routeResult(UUID.randomUUID(), facilityId, UUID.randomUUID(), reviewer));
 
         when(userService.getUserByFacilityId(facilityId)).thenReturn(List.of(
                 new UserResponse("Dr A", "d@x.com", AccountStatus.ACTIVE, "DOCTOR", reviewer)));
 
-        TestResultResponse routed = service.routeResult(facilityId, UUID.randomUUID(), reviewer);
+        TestResultResponse routed = service.routeResult(UUID.randomUUID(), facilityId, UUID.randomUUID(), reviewer);
         assertEquals(reviewer, routed.reviewingDoctorId());
     }
 

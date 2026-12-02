@@ -19,9 +19,11 @@ import com.solorecord.solorecord_backend.clinical.dto.response.PrescriptionRespo
 import com.solorecord.solorecord_backend.clinical.dto.response.VisitNoteResponse;
 import com.solorecord.solorecord_backend.clinical.exception.AccessNotGrantedException;
 import com.solorecord.solorecord_backend.clinical.exception.InvalidDiagnosisLinkException;
+import com.solorecord.solorecord_backend.events.model.AccessAttemptDeniedEvent;
 import com.solorecord.solorecord_backend.events.model.AllergyRecordedEvent;
 import com.solorecord.solorecord_backend.events.model.DiagnosisRecordedEvent;
 import com.solorecord.solorecord_backend.events.model.PrescriptionRecordedEvent;
+import com.solorecord.solorecord_backend.events.model.RecordViewedEvent;
 import com.solorecord.solorecord_backend.events.model.VisitNoteRecordedEvent;
 import com.solorecord.solorecord_backend.events.publisher.EventPublisher;
 import com.solorecord.solorecord_backend.lab.service.LabService;
@@ -47,7 +49,7 @@ public class ClinicalServiceImpl implements ClinicalService {
     @Override
     @Transactional
     public DiagnosisResponse addDiagnosis(UUID doctorId, UUID facilityId, UUID patientId, DiagnosisRequest request) {
-        requireAccess(doctorId, facilityId, patientId);
+        requireAccess(doctorId, facilityId, patientId, "add a diagnosis");
 
         if (request.testResultId() != null
                 && !labService.isCompletedResultForPatient(request.testResultId(), patientId)) {
@@ -65,7 +67,7 @@ public class ClinicalServiceImpl implements ClinicalService {
     @Override
     @Transactional
     public PrescriptionResponse addPrescription(UUID doctorId, UUID facilityId, UUID patientId, PrescriptionRequest request) {
-        requireAccess(doctorId, facilityId, patientId);
+        requireAccess(doctorId, facilityId, patientId, "add a prescription");
 
         if (request.diagnosisId() != null
                 && !diagnosisRepository.existsByIdAndPatientId(request.diagnosisId(), patientId)) {
@@ -84,7 +86,7 @@ public class ClinicalServiceImpl implements ClinicalService {
     @Override
     @Transactional
     public AllergyResponse addAllergy(UUID doctorId, UUID facilityId, UUID patientId, AllergyRequest request) {
-        requireAccess(doctorId, facilityId, patientId);
+        requireAccess(doctorId, facilityId, patientId, "add an allergy");
 
         Allergy saved = allergyRepository.save(new Allergy(
                 patientId, doctorId, facilityId, request.allergen().strip(), request.severity().strip()));
@@ -96,7 +98,7 @@ public class ClinicalServiceImpl implements ClinicalService {
     @Override
     @Transactional
     public VisitNoteResponse addVisitNote(UUID doctorId, UUID facilityId, UUID patientId, VisitNoteRequest request) {
-        requireAccess(doctorId, facilityId, patientId);
+        requireAccess(doctorId, facilityId, patientId, "add a visit note");
 
         VisitNote saved = visitNoteRepository.save(new VisitNote(
                 patientId, doctorId, facilityId,
@@ -108,10 +110,12 @@ public class ClinicalServiceImpl implements ClinicalService {
         return toResponse(saved);
     }
 
+    // Not read-only: the view is written to the audit trail in this transaction.
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public PatientRecordResponse getRecordForDoctor(UUID doctorId, UUID facilityId, UUID patientId) {
-        requireAccess(doctorId, facilityId, patientId);
+        requireAccess(doctorId, facilityId, patientId, "view the record");
+        eventPublisher.publish(RecordViewedEvent.of(doctorId, patientId, facilityId, "CLINICAL_RECORD"));
         return buildRecord(patientId);
     }
 
@@ -125,8 +129,9 @@ public class ClinicalServiceImpl implements ClinicalService {
      * One answer for "no grant", "revoked" and "patient does not exist", so a doctor cannot
      * probe which patient IDs are real. (A grant can only exist for a real patient.)
      */
-    private void requireAccess(UUID doctorId, UUID facilityId, UUID patientId) {
+    private void requireAccess(UUID doctorId, UUID facilityId, UUID patientId, String attempted) {
         if (!accessGrantService.hasActiveAccess(doctorId, facilityId, patientId)) {
+            eventPublisher.publish(AccessAttemptDeniedEvent.of(doctorId, patientId, facilityId, attempted));
             throw new AccessNotGrantedException("You do not have active access to this patient's record");
         }
     }

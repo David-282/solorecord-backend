@@ -11,17 +11,24 @@ public record StaffOnboardedEvent(
         @NotNull UUID eventId,
                 Instant occurredAt,
          String fullName,
-         String facilityName
+         String facilityName,
+         UUID staffId,
+         UUID facilityAdminId,
+         UUID facilityId
 
         ) {
 
-    public static StaffOnboardedEvent of(String email, String fullName, String facilityName){
+    public static StaffOnboardedEvent of(String email, String fullName, String facilityName,
+                                         UUID staffId, UUID facilityAdminId, UUID facilityId){
         return new StaffOnboardedEvent(
                 email,
                 UUID.randomUUID(),
                 Instant.now(),
                 fullName,
-                facilityName
+                facilityName,
+                staffId,
+                facilityAdminId,
+                facilityId
 
         );
     }

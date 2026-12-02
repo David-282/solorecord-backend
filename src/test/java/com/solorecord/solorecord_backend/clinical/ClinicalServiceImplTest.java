@@ -12,6 +12,8 @@ import com.solorecord.solorecord_backend.clinical.dto.response.DiagnosisResponse
 import com.solorecord.solorecord_backend.clinical.exception.AccessNotGrantedException;
 import com.solorecord.solorecord_backend.clinical.exception.InvalidDiagnosisLinkException;
 import com.solorecord.solorecord_backend.clinical.service.ClinicalServiceImpl;
+import com.solorecord.solorecord_backend.events.model.AccessAttemptDeniedEvent;
+import com.solorecord.solorecord_backend.events.model.DiagnosisRecordedEvent;
 import com.solorecord.solorecord_backend.events.publisher.EventPublisher;
 import com.solorecord.solorecord_backend.lab.service.LabService;
 import com.solorecord.solorecord_backend.patient.service.AccessGrantService;
@@ -61,7 +63,8 @@ class ClinicalServiceImplTest {
                 service.addDiagnosis(doctorId, facilityId, patientId, new DiagnosisRequest("Malaria", null, null)));
 
         verify(diagnosisRepository, never()).save(any());
-        verify(eventPublisher, never()).publish(any());
+        verify(eventPublisher, never()).publish(any(DiagnosisRecordedEvent.class));
+        verify(eventPublisher).publish(any(AccessAttemptDeniedEvent.class));
     }
 
     @Test

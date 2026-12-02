@@ -82,7 +82,7 @@ public class FacilityServiceImpl implements FacilityService{
 
         eventPublisher.publish(FacilityRejectedEvent.of(
                 facility.getId(), facility.getFacilityName(), facility.getAdminFullName(),
-                facility.getAdminEmail(), request.rejectionMessage()));
+                facility.getAdminEmail(), request.rejectionMessage(), reviewerId));
     }
 
 
