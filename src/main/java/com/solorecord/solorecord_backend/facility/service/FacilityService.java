@@ -4,6 +4,7 @@ import com.solorecord.solorecord_backend.facility.dto.request.FacilityOnboarding
 import com.solorecord.solorecord_backend.facility.dto.request.FacilityRejectRequest;
 import com.solorecord.solorecord_backend.facility.dto.request.StaffOnboardingRequest;
 import com.solorecord.solorecord_backend.facility.dto.response.AdminContactResponse;
+import com.solorecord.solorecord_backend.facility.dto.response.FacilityAreaResponse;
 import com.solorecord.solorecord_backend.facility.dto.response.FacilityOnboardingResponse;
 import com.solorecord.solorecord_backend.facility.dto.response.PendingFacilityResponse;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,4 +27,13 @@ public interface FacilityService {
     AdminContactResponse getAdminContact(UUID facilityId);
 
     String getFacilityName (UUID id);
+
+    /** The facility's LGA and state. Used by outbreak detection to place a case in an area. */
+    FacilityAreaResponse getFacilityArea(UUID facilityId);
+
+    /** IDs of approved facilities in an LGA. */
+    List<UUID> getApprovedFacilityIdsInLga(UUID lgaId);
+
+    /** IDs of approved facilities in a state. */
+    List<UUID> getApprovedFacilityIdsInState(UUID stateId);
 }

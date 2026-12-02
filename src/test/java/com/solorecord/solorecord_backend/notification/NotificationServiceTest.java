@@ -95,7 +95,7 @@ class NotificationServiceTest {
     @Test
     void completedResultWithoutReviewerSendsNothing() {
         service.onTestResultCompleted(TestResultCompletedEvent.of(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "MALARIA", null, UUID.randomUUID()));
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "MALARIA", null, UUID.randomUUID(), true));
 
         verify(dispatcher, never()).dispatch(any(), any(), any(), any());
     }
@@ -106,7 +106,7 @@ class NotificationServiceTest {
         when(userService.getUserContact(doctorId)).thenReturn(new UserContactResponse("Dr Who", "dr@x.com"));
 
         service.onTestResultCompleted(TestResultCompletedEvent.of(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "MALARIA", doctorId, UUID.randomUUID()));
+                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "MALARIA", doctorId, UUID.randomUUID(), true));
 
         verify(dispatcher).dispatch(eq("dr@x.com"), eq("Dr Who"), any(), any());
     }

@@ -11,6 +11,7 @@ public record LabInitiatedResultRequest(
         @NotNull UUID patientId,
         @NotNull TestType testType,
         @Size(max = 100) String otherTestName,
-        @NotBlank @Size(max = 2000) String resultValue
+        @NotBlank @Size(max = 2000) String resultValue,
+        @NotNull Boolean positive
 ) {
 }
