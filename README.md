@@ -65,28 +65,17 @@ Prerequisites: Java 21 and Docker.
    ```bash
    docker compose up -d
    ```
-2. Create a `.env` file in the project root (it is git-ignored, never commit it). Start from `.env.example` and add the database, Redis and JWT values:
-   ```properties
-   DB_NAME=solorecord_db
-   DB_USER=solorecord
-   DB_PASSWORD=solorecord_pass
-   REDIS_HOST=localhost
-   REDIS_PORT=6379
+2. Copy `.env.example` to `.env` (it is git-ignored, never commit it) and fill in the values. The variables are:
 
-   JWT_SECRET=<a long random secret>
-   JWT_EXPIRATION=86400000        # milliseconds
+   | Variable | Purpose |
+   | --- | --- |
+   | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | PostgreSQL connection. Match the values in `docker-compose.yml` for local development |
+   | `REDIS_HOST`, `REDIS_PORT` | Redis connection |
+   | `JWT_SECRET`, `JWT_EXPIRATION` | Token signing key (use a long random value) and lifetime in milliseconds |
+   | `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_NAME`, `SUPER_ADMIN_PASSWORD`, `SUPER_ADMIN_PHONE` | The super admin account created on first start |
+   | `BREVO_API_KEY`, `NOTIFICATION_SENDER_EMAIL`, `NOTIFICATION_SENDER_NAME` | Email sending. Leave the key and sender blank to only log emails locally |
+   | `NOTIFICATION_RETRY_ATTEMPTS`, `NOTIFICATION_RETRY_DELAY_MS` | Email retry settings (defaults: 3 attempts, 5000 ms) |
 
-   SUPER_ADMIN_EMAIL=you@example.com
-   SUPER_ADMIN_NAME=Super Admin
-   SUPER_ADMIN_PASSWORD=<a strong password>
-   SUPER_ADMIN_PHONE=0000000000
-
-   BREVO_API_KEY=                 # leave blank to only log emails locally
-   NOTIFICATION_SENDER_EMAIL=
-   NOTIFICATION_SENDER_NAME=SoloRecord
-   NOTIFICATION_RETRY_ATTEMPTS=3
-   NOTIFICATION_RETRY_DELAY_MS=5000
-   ```
 3. Run the app:
    ```bash
    ./mvnw spring-boot:run
