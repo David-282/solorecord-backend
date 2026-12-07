@@ -2,6 +2,8 @@ package com.solorecord.solorecord_backend.notification.service;
 
 import com.solorecord.solorecord_backend.events.model.*;
 import com.solorecord.solorecord_backend.facility.dto.response.AdminContactResponse;
+import com.solorecord.solorecord_backend.identity.data.model.AccountStatus;
+import com.solorecord.solorecord_backend.identity.dto.response.UserResponse;
 import com.solorecord.solorecord_backend.facility.service.FacilityService;
 import com.solorecord.solorecord_backend.identity.dto.response.UserContactResponse;
 import com.solorecord.solorecord_backend.identity.service.UserService;
@@ -10,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -119,6 +122,35 @@ public class NotificationService {
 
     public void onTestResultAssigned(TestResultAssignedEvent event) {
         notifyResultReady("result assigned", event.doctorId());
+    }
+
+    /** Emails every active facility admin in the alert's area. The email carries only counts, never patients. */
+    public void onOutbreakAlertRaised(OutbreakAlertRaisedEvent event) {
+        guarded("outbreak alert", () -> {
+            List<UUID> facilityIds = "STATE".equals(event.geographyScope())
+                    ? facilityService.getApprovedFacilityIdsInState(event.geographyId())
+                    : facilityService.getApprovedFacilityIdsInLga(event.geographyId());
+
+            for (UUID facilityId : facilityIds) {
+                for (UserResponse admin : userService.getUserByFacilityId(facilityId)) {
+                    if ("FACILITY_ADMIN".equals(admin.getRole()) && admin.getStatus() == AccountStatus.ACTIVE) {
+                        dispatcher.dispatch(admin.getEmail(), admin.getFullName(),
+                                "Outbreak alert: " + readable(event.condition()) + " in " + event.geography(),
+                                "Hello " + admin.getFullName() + ",\n\n"
+                                        + event.caseCount() + " confirmed " + readable(event.condition())
+                                        + " case(s) were recorded in " + event.geography() + " between "
+                                        + event.windowStart().toLocalDate() + " and "
+                                        + event.windowEnd().toLocalDate() + ", which reaches the alert threshold.\n\n"
+                                        + "Open SoloRecord to review the alert, then escalate it to the relevant "
+                                        + "health authority or dismiss it with a reason.");
+                    }
+                }
+            }
+        });
+    }
+
+    private static String readable(String condition) {
+        return condition.replace('_', ' ').toLowerCase();
     }
 
     private void notifyResultReady(String label, UUID doctorId) {

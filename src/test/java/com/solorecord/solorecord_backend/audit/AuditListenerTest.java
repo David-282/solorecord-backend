@@ -67,7 +67,7 @@ class AuditListenerTest {
         UUID techId = UUID.randomUUID();
         UUID resultId = UUID.randomUUID();
 
-        listener.on(TestResultCompletedEvent.of(resultId, patientId, facilityId, "MALARIA", null, techId));
+        listener.on(TestResultCompletedEvent.of(resultId, patientId, facilityId, "MALARIA", null, techId, true));
 
         verify(audit).log(techId, "TEST_RESULT_COMPLETED", "TestResult", resultId, patientId, facilityId, null);
     }

@@ -112,7 +112,7 @@ class LabServiceImplTest {
         when(orderRepository.findByIdAndFacilityId(orderId, facilityId)).thenReturn(Optional.empty());
 
         assertThrows(OrderNotFoundException.class, () ->
-                service.enterOrderResult(techId, facilityId, orderId, new ResultValueRequest("positive")));
+                service.enterOrderResult(techId, facilityId, orderId, new ResultValueRequest("positive", true)));
     }
 
     @Test
@@ -121,7 +121,7 @@ class LabServiceImplTest {
         when(orderRepository.findByIdAndFacilityId(any(), any())).thenReturn(Optional.of(order));
 
         TestResultResponse response = service.enterOrderResult(techId, facilityId, UUID.randomUUID(),
-                new ResultValueRequest(" positive "));
+                new ResultValueRequest(" positive ", true));
 
         assertEquals(patientId, response.patientId());
         assertEquals(TestType.TYPHOID, response.testType());
@@ -137,7 +137,7 @@ class LabServiceImplTest {
         when(resultRepository.existsByTestOrderId(any())).thenReturn(true);
 
         assertThrows(InvalidLabStateException.class, () ->
-                service.enterOrderResult(techId, facilityId, UUID.randomUUID(), new ResultValueRequest("positive")));
+                service.enterOrderResult(techId, facilityId, UUID.randomUUID(), new ResultValueRequest("positive", true)));
     }
 
     @Test
@@ -146,12 +146,12 @@ class LabServiceImplTest {
 
         assertThrows(PatientNotFoundException.class, () ->
                 service.enterLabInitiatedResult(techId, facilityId,
-                        new LabInitiatedResultRequest(patientId, TestType.MALARIA, null, "negative")));
+                        new LabInitiatedResultRequest(patientId, TestType.MALARIA, null, "negative", false)));
     }
 
     @Test
     void onlyTheEnteringTechCanCompleteAndCompletedResultIsImmutable() {
-        TestResult result = new TestResult(patientId, techId, facilityId, null, TestType.MALARIA, null, "positive", null);
+        TestResult result = new TestResult(patientId, techId, facilityId, null, TestType.MALARIA, null, "positive", true, null);
         when(resultRepository.findByIdAndFacilityId(any(), any())).thenReturn(Optional.of(result));
 
         assertThrows(ResultNotFoundException.class, () ->
@@ -162,16 +162,26 @@ class LabServiceImplTest {
         verify(eventPublisher).publish(any());
 
         assertThrows(InvalidLabStateException.class, () ->
-                service.updateResultValue(techId, facilityId, UUID.randomUUID(), new ResultValueRequest("changed")));
+                service.updateResultValue(techId, facilityId, UUID.randomUUID(), new ResultValueRequest("changed", true)));
         assertThrows(InvalidLabStateException.class, () ->
                 service.completeResult(techId, facilityId, UUID.randomUUID()));
+    }
+
+    @Test
+    void resultWithoutPositiveFlagCannotBeCompleted() {
+        TestResult legacy = new TestResult(patientId, techId, facilityId, null, TestType.MALARIA, null, "positive", null, null);
+        when(resultRepository.findByIdAndFacilityId(any(), any())).thenReturn(Optional.of(legacy));
+
+        assertThrows(InvalidLabStateException.class, () ->
+                service.completeResult(techId, facilityId, UUID.randomUUID()));
+        assertEquals(ResultStatus.PENDING, legacy.getStatus());
     }
 
     @Test
     void completingOrderResultFulfilsTheOrder() {
         TestOrder order = new TestOrder(patientId, doctorId, facilityId, TestType.MALARIA, null, null);
         UUID orderId = UUID.randomUUID();
-        TestResult result = new TestResult(patientId, techId, facilityId, orderId, TestType.MALARIA, null, "positive", doctorId);
+        TestResult result = new TestResult(patientId, techId, facilityId, orderId, TestType.MALARIA, null, "positive", true, doctorId);
         when(resultRepository.findByIdAndFacilityId(any(), any())).thenReturn(Optional.of(result));
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
 
@@ -183,7 +193,7 @@ class LabServiceImplTest {
     @Test
     void routingRequiresLabInitiatedCompletedResultAndActiveDoctorAtFacility() {
         UUID reviewer = UUID.randomUUID();
-        TestResult pending = new TestResult(patientId, techId, facilityId, null, TestType.MALARIA, null, "positive", null);
+        TestResult pending = new TestResult(patientId, techId, facilityId, null, TestType.MALARIA, null, "positive", true, null);
         when(resultRepository.findByIdAndFacilityId(any(), any())).thenReturn(Optional.of(pending));
 
         assertThrows(InvalidLabStateException.class, () ->

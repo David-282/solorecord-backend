@@ -34,6 +34,8 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -85,7 +87,7 @@ public class LabServiceImpl implements LabService {
         TestResult saved = resultRepository.save(new TestResult(
                 order.getPatientId(), labTechId, facilityId, order.getId(),
                 order.getTestType(), order.getOtherTestName(),
-                request.resultValue().strip(), order.getDoctorId()));
+                request.resultValue().strip(), request.positive(), order.getDoctorId()));
         eventPublisher.publish(TestResultEnteredEvent.of(saved.getId(), saved.getPatientId(), labTechId, facilityId, orderId));
         return toResponse(saved);
     }
@@ -101,7 +103,7 @@ public class LabServiceImpl implements LabService {
 
         TestResult saved = resultRepository.save(new TestResult(
                 request.patientId(), labTechId, facilityId, null,
-                request.testType(), otherName, request.resultValue().strip(), null));
+                request.testType(), otherName, request.resultValue().strip(), request.positive(), null));
         eventPublisher.publish(TestResultEnteredEvent.of(saved.getId(), saved.getPatientId(), labTechId, facilityId, null));
         return toResponse(saved);
     }
@@ -113,7 +115,7 @@ public class LabServiceImpl implements LabService {
         if (result.isCompleted()) {
             throw new InvalidLabStateException("A completed result cannot be changed");
         }
-        result.updateResultValue(request.resultValue().strip());
+        result.updateResult(request.resultValue().strip(), request.positive());
         return toResponse(result);
     }
 
@@ -125,6 +127,10 @@ public class LabServiceImpl implements LabService {
             throw new InvalidLabStateException("This result is already completed");
         }
 
+        if (result.getPositive() == null) {
+            throw new InvalidLabStateException("Set whether the result is positive before completing it");
+        }
+
         result.markCompleted();
 
         if (result.getTestOrderId() != null) {
@@ -133,7 +139,7 @@ public class LabServiceImpl implements LabService {
 
         eventPublisher.publish(TestResultCompletedEvent.of(
                 result.getId(), result.getPatientId(), result.getFacilityId(),
-                result.getTestType().name(), result.getReviewingDoctorId(), labTechId));
+                result.getTestType().name(), result.getReviewingDoctorId(), labTechId, result.getPositive()));
         return toResponse(result);
     }
 
@@ -183,6 +189,16 @@ public class LabServiceImpl implements LabService {
 
     @Override
     @Transactional(readOnly = true)
+    public long countPositiveCompletedResults(TestType testType, Collection<UUID> facilityIds, LocalDateTime since) {
+        if (facilityIds == null || facilityIds.isEmpty()) {
+            return 0;
+        }
+        return resultRepository.countByTestTypeAndStatusAndPositiveTrueAndCompletedAtGreaterThanEqualAndFacilityIdIn(
+                testType, ResultStatus.COMPLETED, since, facilityIds);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public boolean isCompletedResultForPatient(UUID resultId, UUID patientId) {
         return resultRepository.existsByIdAndPatientIdAndStatus(resultId, patientId, ResultStatus.COMPLETED);
     }
@@ -217,7 +233,7 @@ public class LabServiceImpl implements LabService {
 
     private TestResultResponse toResponse(TestResult r) {
         return new TestResultResponse(r.getId(), r.getPatientId(), r.getLabTechId(), r.getFacilityId(),
-                r.getTestOrderId(), r.getTestType(), r.getOtherTestName(), r.getResultValue(), r.getStatus(),
+                r.getTestOrderId(), r.getTestType(), r.getOtherTestName(), r.getResultValue(), r.getPositive(), r.getStatus(),
                 r.getEnteredAt(), r.getCompletedAt(), r.getReviewingDoctorId());
     }
 }

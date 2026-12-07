@@ -100,6 +100,12 @@ public class NotificationListener {
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void on(OutbreakAlertRaisedEvent event) {
+        notificationService.onOutbreakAlertRaised(event);
+    }
+
+    @Async
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void on(TestResultAssignedEvent event) {
         notificationService.onTestResultAssigned(event);
     }

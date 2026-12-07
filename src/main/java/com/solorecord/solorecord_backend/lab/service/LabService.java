@@ -1,11 +1,14 @@
 package com.solorecord.solorecord_backend.lab.service;
 
+import com.solorecord.solorecord_backend.lab.data.model.TestType;
 import com.solorecord.solorecord_backend.lab.dto.request.LabInitiatedResultRequest;
 import com.solorecord.solorecord_backend.lab.dto.request.ResultValueRequest;
 import com.solorecord.solorecord_backend.lab.dto.request.TestOrderRequest;
 import com.solorecord.solorecord_backend.lab.dto.response.TestOrderResponse;
 import com.solorecord.solorecord_backend.lab.dto.response.TestResultResponse;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -33,6 +36,9 @@ public interface LabService {
     List<TestResultResponse> getResultsForDoctor(UUID doctorId, UUID facilityId, UUID patientId);
 
     List<TestResultResponse> getOwnResults(UUID patientId);
+
+    /** Aggregate only, for outbreak detection: completed positive results of a type since a time. */
+    long countPositiveCompletedResults(TestType testType, Collection<UUID> facilityIds, LocalDateTime since);
 
     /** Used by clinical to validate a diagnosis link. */
     boolean isCompletedResultForPatient(UUID resultId, UUID patientId);
