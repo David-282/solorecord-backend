@@ -22,16 +22,16 @@ class FullFlowTest extends IntegrationTestBase {
         // --- facility applies and is approved ---
         UUID lgaId = lga(3);
         String adminEmail = unique("admin") + "@flow.test";
-        String application = post("/api/v1/facilities/apply", null, """
+        String application = postJson("/api/v1/facilities/apply", null, """
                 {"facilityName":"%s","addressLine":"1 Test Road","lgaId":"%s","licenseNumber":"%s",
                  "adminFullName":"Ada Admin","adminEmail":"%s","adminPhone":"08011111111"}
                 """.formatted(unique("Flow Hospital"), lgaId, unique("LIC"), adminEmail), 201);
         UUID facilityId = uuid(application, "$.id");
 
-        String pending = get("/api/v1/admin/facilities/pending", superToken, 200);
+        String pending = getJson("/api/v1/admin/facilities/pending", superToken, 200);
         assertTrue(pending.contains(facilityId.toString()), "the new application should be waiting for review");
 
-        patch("/api/v1/admin/facilities/" + facilityId + "/approve", superToken, null, 204);
+        patchJson("/api/v1/admin/facilities/" + facilityId + "/approve", superToken, null, 204);
 
         // --- facility admin activates and onboards staff ---
         activateInvited(adminEmail);
@@ -39,10 +39,10 @@ class FullFlowTest extends IntegrationTestBase {
 
         String doctorEmail = unique("doctor") + "@flow.test";
         String labEmail = unique("lab") + "@flow.test";
-        post("/api/v1/users/staff", adminToken, """
+        postJson("/api/v1/users/staff", adminToken, """
                 {"email":"%s","fullName":"Dan Doctor","phoneNumber":"08022222222","role":"DOCTOR"}
                 """.formatted(doctorEmail), 201);
-        post("/api/v1/users/staff", adminToken, """
+        postJson("/api/v1/users/staff", adminToken, """
                 {"email":"%s","fullName":"Lola Lab","phoneNumber":"08033333333","role":"LAB_TECHNICIAN"}
                 """.formatted(labEmail), 201);
         activateInvited(doctorEmail);
@@ -52,48 +52,48 @@ class FullFlowTest extends IntegrationTestBase {
 
         // --- patient registers, verifies, completes profile ---
         String patientEmail = unique("patient") + "@flow.test";
-        post("/api/v1/auth/register", null, """
+        postJson("/api/v1/auth/register", null, """
                 {"fullName":"Paula Patient","email":"%s","rawPassword":"%s","phoneNumber":"08044444444"}
                 """.formatted(patientEmail, PASSWORD), 200);
         String otp = eventually(() -> mail.latestCode(patientEmail), "registration code");
-        post("/api/v1/auth/verify-otp", null,
+        postJson("/api/v1/auth/verify-otp", null,
                 "{\"email\":\"" + patientEmail + "\",\"otp\":\"" + otp + "\"}", 200);
         String patientToken = loginToken(patientEmail, PASSWORD);
         UUID patientId = loginUserId(patientEmail, PASSWORD);
 
         String nationalId = unique("NIN");
-        post("/api/v1/patients/complete-profile", patientToken, """
+        postJson("/api/v1/patients/complete-profile", patientToken, """
                 {"nationalId":"%s","dateOfBirth":"1990-05-20","gender":"FEMALE","address":"5 Patient Street"}
                 """.formatted(nationalId), 200);
 
         // --- doctor finds the patient, asks for access, patient approves ---
-        String lookup = post("/api/v1/patients/lookup", doctorToken, """
+        String lookup = postJson("/api/v1/patients/lookup", doctorToken, """
                 {"nationalId":"%s","dateOfBirth":"%s"}
                 """.formatted(nationalId, LocalDate.of(1990, 5, 20)), 200);
         assertEquals(patientId, uuid(lookup, "$.patientId"));
         assertNotEquals("Paula Patient", str(lookup, "$.name"), "the name must be masked for the doctor");
 
-        String grant = post("/api/v1/access-grants", doctorToken, "{\"patientId\":\"" + patientId + "\"}", 201);
+        String grant = postJson("/api/v1/access-grants", doctorToken, "{\"patientId\":\"" + patientId + "\"}", 201);
         UUID grantId = uuid(grant, "$.grantId");
-        patch("/api/v1/access-grants/" + grantId + "/approve", patientToken, null, 204);
+        patchJson("/api/v1/access-grants/" + grantId + "/approve", patientToken, null, 204);
 
         // --- doctor records a diagnosis and orders a test ---
-        post("/api/v1/clinical/patients/" + patientId + "/diagnoses", doctorToken,
+        postJson("/api/v1/clinical/patients/" + patientId + "/diagnoses", doctorToken,
                 "{\"condition\":\"Suspected Lassa fever\",\"notes\":\"Fever and weakness\"}", 201);
-        String order = post("/api/v1/lab/orders", doctorToken,
+        String order = postJson("/api/v1/lab/orders", doctorToken,
                 "{\"patientId\":\"" + patientId + "\",\"testType\":\"LASSA_FEVER\"}", 201);
         UUID orderId = uuid(order, "$.id");
 
         // --- lab technician enters a positive result and completes it ---
-        String result = post("/api/v1/lab/orders/" + orderId + "/results", labToken,
+        String result = postJson("/api/v1/lab/orders/" + orderId + "/results", labToken,
                 "{\"resultValue\":\"Lassa virus detected\",\"positive\":true}", 201);
         UUID resultId = uuid(result, "$.id");
-        patch("/api/v1/lab/results/" + resultId + "/complete", labToken, null, 200);
+        patchJson("/api/v1/lab/results/" + resultId + "/complete", labToken, null, 200);
 
         // --- an outbreak alert appears for the admin, who is emailed and escalates ---
         String alerts = eventually(() -> {
             try {
-                String body = get("/api/v1/outbreak/alerts", adminToken, 200);
+                String body = getJson("/api/v1/outbreak/alerts", adminToken, 200);
                 return count(body, "$") > 0 ? body : null;
             } catch (Exception e) {
                 return null;
@@ -107,13 +107,13 @@ class FullFlowTest extends IntegrationTestBase {
         eventually(() -> mail.sentTo(adminEmail).stream()
                 .anyMatch(m -> m.subject().startsWith("Outbreak alert")), "the outbreak email to the facility admin");
 
-        String escalated = patch("/api/v1/outbreak/alerts/" + alertId + "/escalate", adminToken, null, 200);
+        String escalated = patchJson("/api/v1/outbreak/alerts/" + alertId + "/escalate", adminToken, null, 200);
         assertEquals("ESCALATED", str(escalated, "$.status"));
 
         // --- the audit trail recorded it ---
-        String audit = get("/api/v1/audit?action=OUTBREAK_ALERT_ESCALATED&size=100", superToken, 200);
+        String audit = getJson("/api/v1/audit?action=OUTBREAK_ALERT_ESCALATED&size=100", superToken, 200);
         assertTrue(audit.contains(alertId.toString()), "escalation should be in the audit log");
-        String raised = get("/api/v1/audit?action=OUTBREAK_ALERT_RAISED&size=100", superToken, 200);
+        String raised = getJson("/api/v1/audit?action=OUTBREAK_ALERT_RAISED&size=100", superToken, 200);
         assertTrue(raised.contains(alertId.toString()), "raising the alert should be in the audit log");
     }
 }

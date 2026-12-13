@@ -47,19 +47,19 @@ public abstract class IntegrationTestBase {
 
     // ---------- HTTP helpers: each returns the response body and fails if the status is not the expected one ----------
 
-    protected String get(String path, String token, int status) throws Exception {
+    protected String getJson(String path, String token, int status) throws Exception {
         return call(get(path), token, null, status);
     }
 
-    protected String post(String path, String token, String json, int status) throws Exception {
+    protected String postJson(String path, String token, String json, int status) throws Exception {
         return call(post(path), token, json, status);
     }
 
-    protected String patch(String path, String token, String json, int status) throws Exception {
+    protected String patchJson(String path, String token, String json, int status) throws Exception {
         return call(patch(path), token, json, status);
     }
 
-    protected String put(String path, String token, String json, int status) throws Exception {
+    protected String putJson(String path, String token, String json, int status) throws Exception {
         return call(put(path), token, json, status);
     }
 
@@ -112,30 +112,30 @@ public abstract class IntegrationTestBase {
     }
 
     protected String loginToken(String email, String password) throws Exception {
-        String body = post("/api/v1/auth/login",
+        String body = postJson("/api/v1/auth/login",
                 null, "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}", 200);
         return str(body, "$.token");
     }
 
     protected UUID loginUserId(String email, String password) throws Exception {
-        String body = post("/api/v1/auth/login",
+        String body = postJson("/api/v1/auth/login",
                 null, "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}", 200);
         return uuid(body, "$.userId");
     }
 
     /** Returns the id of the LGA at this position in the first state's list. Different test classes use different positions so their outbreak counts never mix. */
     protected UUID lga(int position) throws Exception {
-        String states = get("/api/v1/location/states", null, 200);
+        String states = getJson("/api/v1/location/states", null, 200);
         String stateId = str(states, "$[0].stateId");
-        String lgas = get("/api/v1/location/states/" + stateId + "/lgas", null, 200);
+        String lgas = getJson("/api/v1/location/states/" + stateId + "/lgas", null, 200);
         return uuid(lgas, "$[" + position + "].lgaId");
     }
 
     /** Sends the activation code and finishes activation for an invited account (facility admin or staff). */
     protected void activateInvited(String email) throws Exception {
-        post("/api/v1/auth/activation/request-code", null, "{\"email\":\"" + email + "\"}", 200);
+        postJson("/api/v1/auth/activation/request-code", null, "{\"email\":\"" + email + "\"}", 200);
         String code = eventually(() -> mail.latestCode(email), "activation code for " + email);
-        post("/api/v1/auth/activation/activate", null,
+        postJson("/api/v1/auth/activation/activate", null,
                 "{\"email\":\"" + email + "\",\"otp\":\"" + code + "\",\"password\":\"" + PASSWORD + "\"}", 204);
     }
 }
