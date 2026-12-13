@@ -1,5 +1,6 @@
 package com.solorecord.solorecord_backend.audit.service;
 
+import com.solorecord.solorecord_backend.audit.data.model.AuditActions;
 import com.solorecord.solorecord_backend.audit.data.model.AuditLog;
 import com.solorecord.solorecord_backend.audit.data.repository.AuditLogRepository;
 import com.solorecord.solorecord_backend.audit.dto.response.AuditLogResponse;
@@ -115,6 +116,11 @@ public class AuditLogServiceImpl implements AuditLogService {
     }
 
     private String userName(UUID id) {
+        // The system actor has no account. Looking it up would throw inside a transactional
+        // method and mark the whole search transaction rollback-only, so it never goes to the user service.
+        if (AuditActions.SYSTEM_ACTOR.equals(id)) {
+            return "System";
+        }
         try {
             return userService.getUserContact(id).fullName();
         } catch (RuntimeException ex) {
