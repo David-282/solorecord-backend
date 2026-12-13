@@ -147,8 +147,8 @@ class OutbreakTest extends IntegrationTestBase {
 
     @Test
     void rulesAreManagedBySuperAdminAndStateScopeCountsAcrossLgas() throws Exception {
-        Facility facilityA = createFacility(lga(1, 20));
-        Facility facilityB = createFacility(lga(1, 21));
+        Facility facilityA = createFacility(lga(1, 2));
+        Facility facilityB = createFacility(lga(1, 3));
         Patient patient = createPatient();
 
         // seeded rules are readable by the super admin only
