@@ -47,7 +47,7 @@ class FacilityTest extends IntegrationTestBase {
         // the review queue is for the super admin
         String pending = getJson(ADMIN + "/pending", superToken(), 200);
         assertTrue(pending.contains(id.toString()));
-        assertEquals(lgaId, uuid(pending, "$[?(@.id=='" + id + "')].lgaId[0]"));
+        assertEquals(lgaId.toString(), firstOf(pending, "$[?(@.id=='" + id + "')].lgaId"));
         Facility existing = createFacility(lga(21, 0));
         getJson(ADMIN + "/pending", existing.adminToken(), 403);
         getJson(ADMIN + "/pending", existing.doctorToken(), 403);

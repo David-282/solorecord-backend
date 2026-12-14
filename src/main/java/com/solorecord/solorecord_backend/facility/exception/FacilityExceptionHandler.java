@@ -10,7 +10,8 @@ import java.util.Map;
 @RestControllerAdvice
 public class FacilityExceptionHandler {
 
-    @ExceptionHandler({FacilityInReviewException.class, FacilityAlreadyApprovedException.class})
+    @ExceptionHandler({FacilityInReviewException.class, FacilityAlreadyApprovedException.class,
+            FacilityAlreadyRejectedException.class})
     public ResponseEntity<Map<String, String>> handleConflict(RuntimeException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
     }

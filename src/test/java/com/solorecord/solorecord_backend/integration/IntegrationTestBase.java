@@ -82,6 +82,13 @@ public abstract class IntegrationTestBase {
         return String.valueOf(value);
     }
 
+    /** First value of a filtered path such as $[?(@.id=='x')].email, which JsonPath returns as a list. */
+    protected static String firstOf(String json, String path) {
+        java.util.List<?> values = JsonPath.read(json, path);
+        assertFalse(values.isEmpty(), "nothing matched " + path);
+        return String.valueOf(values.get(0));
+    }
+
     protected static UUID uuid(String json, String path) {
         return UUID.fromString(str(json, path));
     }

@@ -151,8 +151,8 @@ class IdentityTest extends IntegrationTestBase {
         patchJson(doctorPath + "/deactivate", facility.adminToken(), null, 409);
         assertTrue(getJson("/api/v1/users/facility", facility.adminToken(), 200).contains("INACTIVE"));
         // a deactivated account cannot log in
-        String doctorEmail = str(getJson("/api/v1/users/facility", facility.adminToken(), 200),
-                "$[?(@.id=='" + facility.doctorId() + "')].email[0]");
+        String doctorEmail = firstOf(getJson("/api/v1/users/facility", facility.adminToken(), 200),
+                "$[?(@.id=='" + facility.doctorId() + "')].email");
         postJson(AUTH + "/login", null, loginBody(doctorEmail, PASSWORD), 403);
 
         patchJson(doctorPath + "/activate", facility.adminToken(), null, 204);
