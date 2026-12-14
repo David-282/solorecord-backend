@@ -146,7 +146,8 @@ public abstract class IntegrationTestBase {
 
     // ---------- fixtures: a working facility, a patient, lab results, alerts ----------
 
-    protected record Facility(UUID id, String adminEmail, String adminToken, String doctorToken, String labToken) {}
+    protected record Facility(UUID id, String adminEmail, String adminToken, String doctorToken, String labToken,
+                              UUID doctorId) {}
 
     protected record Patient(UUID id, String token, String email, String nationalId) {}
 
@@ -178,7 +179,8 @@ public abstract class IntegrationTestBase {
         activateInvited(doctorEmail);
         activateInvited(labEmail);
         return new Facility(facilityId, adminEmail, adminToken,
-                loginToken(doctorEmail, PASSWORD), loginToken(labEmail, PASSWORD));
+                loginToken(doctorEmail, PASSWORD), loginToken(labEmail, PASSWORD),
+                loginUserId(doctorEmail, PASSWORD));
     }
 
     /** A verified patient with a completed profile. */
@@ -195,6 +197,15 @@ public abstract class IntegrationTestBase {
                 {"nationalId":"%s","dateOfBirth":"1990-05-20","gender":"FEMALE","address":"5 Patient Street"}
                 """.formatted(nationalId), 200);
         return new Patient(loginUserId(email, PASSWORD), token, email, nationalId);
+    }
+
+    /** The doctor asks for access and the patient approves. Returns the grant id. */
+    protected UUID grantAccess(Facility facility, Patient patient) throws Exception {
+        String grant = postJson("/api/v1/access-grants", facility.doctorToken(),
+                "{\"patientId\":\"" + patient.id() + "\"}", 201);
+        UUID grantId = uuid(grant, "$.grantId");
+        patchJson("/api/v1/access-grants/" + grantId + "/approve", patient.token(), null, 204);
+        return grantId;
     }
 
     /** Enters a lab-initiated result and, if asked, completes it. Returns the result id. */
