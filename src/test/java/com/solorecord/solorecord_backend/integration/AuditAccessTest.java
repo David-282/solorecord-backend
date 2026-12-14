@@ -94,7 +94,7 @@ class AuditAccessTest extends IntegrationTestBase {
 
         String rows = getJson(AUDIT + "?patientId=" + patient.id() + "&size=100", superToken(), 200);
         assertFalse(rows.contains("Zebra") || rows.contains("Striped"), "audit rows must not hold clinical content");
-        assertEquals("Dan Doctor", str(rows, "$.content[?(@.action=='DIAGNOSIS_RECORDED')].actorName[0]"));
+        assertEquals("Dan Doctor", firstOf(rows, "$.content[?(@.action=='DIAGNOSIS_RECORDED')].actorName"));
 
         // the patient sees the same trail about their own record
         String own = getJson(AUDIT + "/me?size=100", patient.token(), 200);
@@ -106,7 +106,7 @@ class AuditAccessTest extends IntegrationTestBase {
         Facility facility = createFacility(lga(35, 1));
         String path = "/api/v1/users/" + facility.doctorId();
         patchJson(path + "/deactivate", facility.adminToken(), null, 204);
-        patchJson(path + "/reactivate", facility.adminToken(), null, 204);
+        patchJson(path + "/activate", facility.adminToken(), null, 204);
 
         String rows = getJson(AUDIT + "?actorUserId=" + uuidOfAdmin(facility) + "&size=100", superToken(), 200);
         assertTrue(count(rows, "$.content[?(@.action=='STAFF_DEACTIVATED')]") >= 1);

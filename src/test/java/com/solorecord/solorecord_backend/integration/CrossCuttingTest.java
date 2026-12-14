@@ -49,7 +49,7 @@ class CrossCuttingTest extends IntegrationTestBase {
 
     @Test
     void malformedIdsAreABadRequestNotAServerError() throws Exception {
-        getJson("/api/v1/lab/orders/not-a-uuid", superToken(), 400);
+        getJson("/api/v1/outbreak/alerts/not-a-uuid", superToken(), 400);
         patchJson("/api/v1/outbreak/alerts/not-a-uuid/escalate", superToken(), null, 400);
     }
 
