@@ -154,7 +154,7 @@ public abstract class IntegrationTestBase {
     // ---------- fixtures: a working facility, a patient, lab results, alerts ----------
 
     protected record Facility(UUID id, String adminEmail, String adminToken, String doctorToken, String labToken,
-                              UUID doctorId) {}
+                              UUID doctorId, String doctorEmail) {}
 
     protected record Patient(UUID id, String token, String email, String nationalId) {}
 
@@ -187,7 +187,7 @@ public abstract class IntegrationTestBase {
         activateInvited(labEmail);
         return new Facility(facilityId, adminEmail, adminToken,
                 loginToken(doctorEmail, PASSWORD), loginToken(labEmail, PASSWORD),
-                loginUserId(doctorEmail, PASSWORD));
+                loginUserId(doctorEmail, PASSWORD), doctorEmail);
     }
 
     /** A verified patient with a completed profile. */
