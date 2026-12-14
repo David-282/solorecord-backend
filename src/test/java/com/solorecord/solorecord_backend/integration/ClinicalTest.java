@@ -21,7 +21,7 @@ class ClinicalTest extends IntegrationTestBase {
 
     @Test
     void nothingCanBeReadOrWrittenWithoutActiveConsent() throws Exception {
-        Facility facility = createFacility(lga(30));
+        Facility facility = createFacility(lga(2, 0));
         Patient patient = createPatient();
 
         // no grant at all
@@ -55,8 +55,8 @@ class ClinicalTest extends IntegrationTestBase {
 
     @Test
     void consentBelongsToOneDoctorAtOneFacility() throws Exception {
-        Facility granted = createFacility(lga(31));
-        Facility other = createFacility(lga(32));
+        Facility granted = createFacility(lga(3, 0));
+        Facility other = createFacility(lga(4, 0));
         Patient patient = createPatient();
         grantAccess(granted, patient);
 
@@ -67,7 +67,7 @@ class ClinicalTest extends IntegrationTestBase {
 
     @Test
     void entriesAreSavedWithServerSetFieldsAndLinksAreChecked() throws Exception {
-        Facility facility = createFacility(lga(33));
+        Facility facility = createFacility(lga(5, 0));
         Patient patient = createPatient();
         grantAccess(facility, patient);
 
@@ -115,7 +115,7 @@ class ClinicalTest extends IntegrationTestBase {
 
     @Test
     void rolesAndAuditTrail() throws Exception {
-        Facility facility = createFacility(lga(34));
+        Facility facility = createFacility(lga(6, 0));
         Patient patient = createPatient();
         grantAccess(facility, patient);
 
