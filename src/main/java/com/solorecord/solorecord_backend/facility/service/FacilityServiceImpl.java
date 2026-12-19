@@ -12,6 +12,8 @@ import com.solorecord.solorecord_backend.facility.dto.response.AdminContactRespo
 import com.solorecord.solorecord_backend.facility.dto.response.FacilityOnboardingResponse;
 import com.solorecord.solorecord_backend.facility.dto.response.PendingFacilityResponse;
 import com.solorecord.solorecord_backend.facility.exception.*;
+import com.solorecord.solorecord_backend.facility.location.models.Lga;
+import com.solorecord.solorecord_backend.facility.location.models.State;
 import com.solorecord.solorecord_backend.facility.location.repository.LgaRepository;
 import com.solorecord.solorecord_backend.facility.location.repository.StateRepository;
 import com.solorecord.solorecord_backend.facility.dto.response.FacilityAreaResponse;
@@ -20,7 +22,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static com.solorecord.solorecord_backend.facility.Mapper.*;
@@ -138,10 +142,21 @@ public class FacilityServiceImpl implements FacilityService{
     @Override
     @Transactional(readOnly = true)
     public List<PendingFacilityResponse> getPendingFacilities() {
+        Map<UUID, Lga> lgas = new HashMap<>();
+        Map<UUID, State> states = new HashMap<>();
         return facilityRepo.findByStatusOrderBySubmittedAtAsc(FacilityStatus.PENDING).stream()
-                .map(facility -> new PendingFacilityResponse(
-                        facility.getId(), facility.getFacilityName(), facility.getLicenseNumber(),
-                        facility.getLgaId(), facility.getAdminEmail(), facility.getSubmittedAt()))
+                .map(facility -> {
+                    Lga lga = lgas.computeIfAbsent(facility.getLgaId(),
+                            id -> lgaRepo.findById(id).orElse(null));
+                    State state = lga == null ? null : states.computeIfAbsent(lga.getStateId(),
+                            id -> stateRepo.findById(id).orElse(null));
+                    return new PendingFacilityResponse(
+                            facility.getId(), facility.getFacilityName(), facility.getLicenseNumber(),
+                            facility.getAddressLine(), facility.getLgaId(),
+                            lga == null ? null : lga.getName(), state == null ? null : state.getName(),
+                            facility.getAdminFullName(), facility.getAdminEmail(), facility.getAdminPhone(),
+                            facility.getSubmittedAt());
+                })
                 .toList();
     }
 }

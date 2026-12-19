@@ -14,4 +14,7 @@ public class AuthResponse {
     private String role;
     private UUID userId;
     private  String email;
+    private String fullName;
+    private UUID facilityId;
+    private String facilityName;
 }

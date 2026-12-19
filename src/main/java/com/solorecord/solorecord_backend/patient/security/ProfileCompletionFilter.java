@@ -26,7 +26,8 @@ public class ProfileCompletionFilter extends OncePerRequestFilter {
     private static final List<String> ALLOWED_PATHS = List.of(
             "/api/v1/auth",
             "/api/v1/patients/complete-profile",
-            "/api/v1/patients/profile-status"
+            "/api/v1/patients/profile-status",
+            "/api/v1/users/me"
     );
 
     @Override

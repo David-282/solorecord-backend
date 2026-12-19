@@ -14,6 +14,7 @@ import com.solorecord.solorecord_backend.identity.data.repository.UserRepository
 import com.solorecord.solorecord_backend.identity.dto.request.ActivateAccountRequest;
 import com.solorecord.solorecord_backend.identity.dto.request.CreateUserRequest;
 import com.solorecord.solorecord_backend.identity.dto.request.VerifyOtpRequest;
+import com.solorecord.solorecord_backend.identity.dto.response.CurrentUserResponse;
 import com.solorecord.solorecord_backend.identity.dto.response.RegisterResponse;
 import com.solorecord.solorecord_backend.identity.dto.response.UserContactResponse;
 import com.solorecord.solorecord_backend.identity.dto.response.UserResponse;
@@ -158,6 +159,17 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new UserNotFoundException("User does not exist"));
 
         return new UserContactResponse(user.getFullName(), user.getEmail());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public CurrentUserResponse getCurrentUser(UUID id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException("User does not exist"));
+        String facilityName = user.getFacilityId() == null ? null
+                : facilityService.getFacilityName(user.getFacilityId());
+        return new CurrentUserResponse(user.getId(), user.getFullName(), user.getEmail(),
+                user.getRole().name(), user.getStatus(), user.getFacilityId(), facilityName);
     }
 
     @Override
