@@ -141,6 +141,18 @@ public class FacilityServiceImpl implements FacilityService{
 
     @Override
     @Transactional(readOnly = true)
+    public Map<UUID, String> getFacilityNames(java.util.Collection<UUID> ids) {
+        Map<UUID, String> names = new HashMap<>();
+        if (ids == null || ids.isEmpty()) {
+            return names;
+        }
+        facilityRepo.findAllById(ids.stream().filter(java.util.Objects::nonNull).distinct().toList())
+                .forEach(facility -> names.put(facility.getId(), facility.getFacilityName()));
+        return names;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<PendingFacilityResponse> getPendingFacilities() {
         Map<UUID, Lga> lgas = new HashMap<>();
         Map<UUID, State> states = new HashMap<>();

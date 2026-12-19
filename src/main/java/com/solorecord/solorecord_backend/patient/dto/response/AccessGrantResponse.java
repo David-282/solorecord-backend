@@ -20,4 +20,7 @@ public class AccessGrantResponse {
     private UUID facilityId;
     private AccessStatus status;
     private LocalDateTime createdAt;
+    private String patientName;
+    private String doctorName;
+    private String facilityName;
 }

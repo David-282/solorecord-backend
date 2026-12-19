@@ -5,6 +5,7 @@ import java.util.UUID;
 
 public record DiagnosisResponse(
         UUID id, UUID patientId, UUID doctorId, UUID facilityId,
-        String condition, String notes, UUID testResultId, LocalDateTime diagnosedAt
+        String condition, String notes, UUID testResultId, LocalDateTime diagnosedAt,
+        String doctorName, String facilityName
 ) {
 }

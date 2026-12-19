@@ -5,6 +5,8 @@ import com.solorecord.solorecord_backend.events.model.AccessDeniedEvent;
 import com.solorecord.solorecord_backend.events.model.AccessRequestedEvent;
 import com.solorecord.solorecord_backend.events.model.AccessRevokedEvent;
 import com.solorecord.solorecord_backend.events.publisher.EventPublisher;
+import com.solorecord.solorecord_backend.facility.service.FacilityService;
+import com.solorecord.solorecord_backend.identity.service.UserService;
 import com.solorecord.solorecord_backend.patient.Mapper;
 import com.solorecord.solorecord_backend.patient.data.model.AccessGrant;
 import com.solorecord.solorecord_backend.patient.data.model.AccessStatus;
@@ -13,11 +15,15 @@ import com.solorecord.solorecord_backend.patient.data.repository.PatientReposito
 import com.solorecord.solorecord_backend.patient.dto.request.AccessRequest;
 import com.solorecord.solorecord_backend.patient.dto.response.AccessGrantResponse;
 import com.solorecord.solorecord_backend.patient.exception.*;
+import com.solorecord.solorecord_backend.patient.utility.NameMasker;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 
@@ -31,6 +37,8 @@ public class AccessGrantImpl implements AccessGrantService{
     private final PatientRepository patientRepository;
     private final AccessGrantRepository accessGrantRepository;
     private final EventPublisher eventPublisher;
+    private final UserService userService;
+    private final FacilityService facilityService;
 
 
     @Override
@@ -61,8 +69,7 @@ public class AccessGrantImpl implements AccessGrantService{
         eventPublisher.publish(AccessRequestedEvent.of(grant.getId(),grant.getPatientId(),grant.getDoctorId(),grant.getFacilityId()));
 
 
-        return map(  grant
-                );
+        return toResponses(List.of(grant), true).get(0);
     }
 
     @Override
@@ -95,21 +102,49 @@ public class AccessGrantImpl implements AccessGrantService{
     @Override
     @Transactional(readOnly = true)
     public List<AccessGrantResponse> listPending(UUID callerPatientId) {
-        return accessGrantRepository
-                .findByPatientIdAndStatusOrderByCreatedAtDesc(callerPatientId, AccessStatus.PENDING)
-                .stream()
-                .map(Mapper::map)
-                .toList();
+        return toResponses(accessGrantRepository
+                .findByPatientIdAndStatusOrderByCreatedAtDesc(callerPatientId, AccessStatus.PENDING), false);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AccessGrantResponse> listForDoctor(UUID doctorId) {
-        return accessGrantRepository
-                .findByDoctorIdOrderByCreatedAtDesc(doctorId)
-                .stream()
-                .map(Mapper ::map)
-                .toList();
+        return toResponses(accessGrantRepository.findByDoctorIdOrderByCreatedAtDesc(doctorId), true);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AccessGrantResponse> listForPatient(UUID patientId) {
+        return toResponses(accessGrantRepository.findByPatientIdOrderByCreatedAtDesc(patientId), false);
+    }
+
+    /**
+     * Adds names with one lookup for the whole list. A doctor only sees the patient's full name
+     * while the grant is active; before approval and after a denial or revocation it stays masked,
+     * the same as in the patient lookup.
+     */
+    private List<AccessGrantResponse> toResponses(List<AccessGrant> grants, boolean viewerIsDoctor) {
+        Set<UUID> userIds = new HashSet<>();
+        Set<UUID> facilityIds = new HashSet<>();
+        grants.forEach(g -> {
+            userIds.add(g.getPatientId());
+            userIds.add(g.getDoctorId());
+            facilityIds.add(g.getFacilityId());
+        });
+        Map<UUID, String> users = userService.getFullNames(userIds);
+        Map<UUID, String> facilities = facilityService.getFacilityNames(facilityIds);
+
+        return grants.stream().map(g -> {
+            AccessGrantResponse response = map(g);
+            String patientName = users.get(g.getPatientId());
+            if (viewerIsDoctor && g.getStatus() != AccessStatus.GRANTED && patientName != null) {
+                patientName = NameMasker.mask(patientName);
+            }
+            response.setPatientName(patientName);
+            response.setDoctorName(users.get(g.getDoctorId()));
+            response.setFacilityName(facilities.get(g.getFacilityId()));
+            return response;
+        }).toList();
     }
 
     @Override

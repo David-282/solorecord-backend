@@ -163,6 +163,18 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
+    public java.util.Map<UUID, String> getFullNames(java.util.Collection<UUID> ids) {
+        java.util.Map<UUID, String> names = new java.util.HashMap<>();
+        if (ids == null || ids.isEmpty()) {
+            return names;
+        }
+        userRepository.findAllById(ids.stream().filter(java.util.Objects::nonNull).distinct().toList())
+                .forEach(user -> names.put(user.getId(), user.getFullName()));
+        return names;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public CurrentUserResponse getCurrentUser(UUID id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException("User does not exist"));

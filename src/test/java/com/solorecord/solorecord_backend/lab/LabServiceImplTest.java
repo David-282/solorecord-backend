@@ -67,7 +67,8 @@ class LabServiceImplTest {
         userService = mock(UserService.class);
         eventPublisher = mock(EventPublisher.class);
         service = new LabServiceImpl(orderRepository, resultRepository, accessGrantService,
-                patientService, userService, eventPublisher);
+                patientService, userService, eventPublisher,
+                mock(com.solorecord.solorecord_backend.facility.service.FacilityService.class));
         when(resultRepository.save(any(TestResult.class))).thenAnswer(i -> i.getArgument(0));
         when(orderRepository.save(any(TestOrder.class))).thenAnswer(i -> i.getArgument(0));
     }
