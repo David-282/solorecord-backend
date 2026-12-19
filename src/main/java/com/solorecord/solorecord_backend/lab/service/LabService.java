@@ -23,6 +23,9 @@ public interface LabService {
 
     List<TestOrderResponse> listPendingOrders(UUID facilityId);
 
+    /** Completed walk-in results at this facility still waiting for the admin to route them to a doctor. */
+    List<TestResultResponse> listUnroutedResults(UUID facilityId);
+
     TestResultResponse enterOrderResult(UUID labTechId, UUID facilityId, UUID orderId, ResultValueRequest request);
 
     TestResultResponse enterLabInitiatedResult(UUID labTechId, UUID facilityId, LabInitiatedResultRequest request);

@@ -78,6 +78,12 @@ public class LabController {
         return ResponseEntity.ok(labService.completeResult(tech.getId(), tech.getFacilityId(), resultId));
     }
 
+    @GetMapping("/results/unrouted")
+    @PreAuthorize("hasRole('FACILITY_ADMIN')")
+    public ResponseEntity<List<TestResultResponse>> unroutedResults(@AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.ok(labService.listUnroutedResults(principal.getUser().getFacilityId()));
+    }
+
     @PatchMapping("/results/{resultId}/reviewer")
     @PreAuthorize("hasRole('FACILITY_ADMIN')")
     public ResponseEntity<TestResultResponse> routeResult(@PathVariable UUID resultId,

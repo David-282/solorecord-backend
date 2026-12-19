@@ -9,10 +9,13 @@ import com.solorecord.solorecord_backend.identity.exception.UserNotFoundExceptio
 import com.solorecord.solorecord_backend.identity.service.UserService;
 import com.solorecord.solorecord_backend.notification.service.NotificationDispatcher;
 import com.solorecord.solorecord_backend.notification.service.NotificationService;
+import com.solorecord.solorecord_backend.identity.data.model.AccountStatus;
+import com.solorecord.solorecord_backend.identity.dto.response.UserResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -93,11 +96,23 @@ class NotificationServiceTest {
     }
 
     @Test
-    void completedResultWithoutReviewerSendsNothing() {
-        service.onTestResultCompleted(TestResultCompletedEvent.of(
-                UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "MALARIA", null, UUID.randomUUID(), true));
+    void completedWalkInResultAsksTheFacilityAdminToRouteItAndTellsThePatient() {
+        UUID facilityId = UUID.randomUUID();
+        UUID patientId = UUID.randomUUID();
+        when(userService.getUserByFacilityId(facilityId)).thenReturn(List.of(
+                new UserResponse("Ada Admin", "ada@x.com", AccountStatus.ACTIVE, "FACILITY_ADMIN", UUID.randomUUID()),
+                new UserResponse("Dan Doctor", "dan@x.com", AccountStatus.ACTIVE, "DOCTOR", UUID.randomUUID()),
+                new UserResponse("Old Admin", "old@x.com", AccountStatus.INACTIVE, "FACILITY_ADMIN", UUID.randomUUID())));
+        when(userService.getUserContact(patientId)).thenReturn(new UserContactResponse("Pat Ient", "pat@x.com"));
+        when(facilityService.getFacilityName(facilityId)).thenReturn("City Clinic");
 
-        verify(dispatcher, never()).dispatch(any(), any(), any(), any());
+        service.onTestResultCompleted(TestResultCompletedEvent.of(
+                UUID.randomUUID(), patientId, facilityId, "MALARIA", null, UUID.randomUUID(), true));
+
+        verify(dispatcher).dispatch(eq("ada@x.com"), eq("Ada Admin"), eq("A walk-in test result needs routing"), any());
+        verify(dispatcher).dispatch(eq("pat@x.com"), eq("Pat Ient"), eq("A test result was added to your record"), any());
+        verify(dispatcher, never()).dispatch(eq("dan@x.com"), any(), any(), any());
+        verify(dispatcher, never()).dispatch(eq("old@x.com"), any(), any(), any());
     }
 
     @Test

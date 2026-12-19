@@ -73,8 +73,9 @@ class PatientConsentTest extends IntegrationTestBase {
         postJson("/api/v1/patients/lookup", facility.doctorToken(), lookupBody(patient.nationalId(), "2999-01-01"), 400);
         postJson("/api/v1/patients/lookup", facility.doctorToken(), "{\"dateOfBirth\":\"1990-05-20\"}", 400);
 
-        // only doctors look patients up
-        postJson("/api/v1/patients/lookup", facility.labToken(), lookupBody(patient.nationalId(), "1990-05-20"), 403);
+        // doctors and lab technicians look patients up; nobody else can
+        postJson("/api/v1/patients/lookup", facility.labToken(), lookupBody(patient.nationalId(), "1990-05-20"), 200);
+        postJson("/api/v1/patients/lookup", facility.adminToken(), lookupBody(patient.nationalId(), "1990-05-20"), 403);
         postJson("/api/v1/patients/lookup", patient.token(), lookupBody(patient.nationalId(), "1990-05-20"), 403);
         postJson("/api/v1/patients/lookup", null, lookupBody(patient.nationalId(), "1990-05-20"), 401);
     }
