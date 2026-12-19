@@ -68,6 +68,15 @@ public class AccessGrantController {
         return ResponseEntity.noContent().build();
     }
 
+    /** Every grant the patient has, in any status, so they can see who has access and revoke it. */
+    @GetMapping
+    @PreAuthorize("hasRole('PATIENT')")
+    public ResponseEntity<List<AccessGrantResponse>> all(
+            @AuthenticationPrincipal CustomUserDetails principal) {
+
+        return ResponseEntity.ok(accessGrantService.listForPatient(principal.getUser().getId()));
+    }
+
     @GetMapping("/pending")
     @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<List<AccessGrantResponse>> pending(

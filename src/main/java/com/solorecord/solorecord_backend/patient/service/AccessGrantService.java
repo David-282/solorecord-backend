@@ -15,6 +15,8 @@ public interface AccessGrantService {
     void accessRevoke(UUID callerPatientId, UUID grantId);
     List<AccessGrantResponse> listPending(UUID callerPatientId);
     List<AccessGrantResponse> listForDoctor(UUID doctorId);
+    /** Every grant the patient has, in any status, newest first: pending, active, denied and revoked. */
+    List<AccessGrantResponse> listForPatient(UUID patientId);
 
     /** True only if this doctor holds a GRANTED grant for this patient at this facility. */
     boolean hasActiveAccess(UUID doctorId, UUID facilityId, UUID patientId);

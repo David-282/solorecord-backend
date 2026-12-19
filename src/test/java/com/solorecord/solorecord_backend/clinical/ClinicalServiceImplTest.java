@@ -1,5 +1,7 @@
 package com.solorecord.solorecord_backend.clinical;
 
+import com.solorecord.solorecord_backend.facility.service.FacilityService;
+import com.solorecord.solorecord_backend.identity.service.UserService;
 import com.solorecord.solorecord_backend.clinical.data.model.Diagnosis;
 import com.solorecord.solorecord_backend.clinical.data.model.Prescription;
 import com.solorecord.solorecord_backend.clinical.data.repository.AllergyRepository;
@@ -52,7 +54,8 @@ class ClinicalServiceImplTest {
         eventPublisher = mock(EventPublisher.class);
         service = new ClinicalServiceImpl(diagnosisRepository, prescriptionRepository,
                 mock(AllergyRepository.class), mock(VisitNoteRepository.class),
-                accessGrantService, labService, eventPublisher);
+                accessGrantService, labService, eventPublisher,
+                mock(UserService.class), mock(FacilityService.class));
     }
 
     @Test

@@ -27,6 +27,8 @@ public interface FacilityService {
     AdminContactResponse getAdminContact(UUID facilityId);
 
     String getFacilityName (UUID id);
+    /** Facility names for a set of facilities in one query. Unknown ids are left out of the map. */
+    java.util.Map<UUID, String> getFacilityNames(java.util.Collection<UUID> ids);
 
     /** The facility's LGA and state. Used by outbreak detection to place a case in an area. */
     FacilityAreaResponse getFacilityArea(UUID facilityId);

@@ -19,6 +19,8 @@ import com.solorecord.solorecord_backend.clinical.dto.response.PrescriptionRespo
 import com.solorecord.solorecord_backend.clinical.dto.response.VisitNoteResponse;
 import com.solorecord.solorecord_backend.clinical.exception.AccessNotGrantedException;
 import com.solorecord.solorecord_backend.clinical.exception.InvalidDiagnosisLinkException;
+import com.solorecord.solorecord_backend.facility.service.FacilityService;
+import com.solorecord.solorecord_backend.identity.service.UserService;
 import com.solorecord.solorecord_backend.events.model.AccessAttemptDeniedEvent;
 import com.solorecord.solorecord_backend.events.model.AllergyRecordedEvent;
 import com.solorecord.solorecord_backend.events.model.DiagnosisRecordedEvent;
@@ -32,6 +34,11 @@ import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -45,6 +52,8 @@ public class ClinicalServiceImpl implements ClinicalService {
     private final AccessGrantService accessGrantService;
     private final LabService labService;
     private final EventPublisher eventPublisher;
+    private final UserService userService;
+    private final FacilityService facilityService;
 
     @Override
     @Transactional
@@ -137,32 +146,84 @@ public class ClinicalServiceImpl implements ClinicalService {
     }
 
     private PatientRecordResponse buildRecord(UUID patientId) {
+        List<Diagnosis> diagnoses = diagnosisRepository.findByPatientIdOrderByDiagnosedAtDesc(patientId);
+        List<Prescription> prescriptions = prescriptionRepository.findByPatientIdOrderByPrescribedAtDesc(patientId);
+        List<Allergy> allergies = allergyRepository.findByPatientIdOrderByRecordedAtDesc(patientId);
+        List<VisitNote> visitNotes = visitNoteRepository.findByPatientIdOrderByVisitedAtDesc(patientId);
+
+        // one lookup for every doctor and facility named anywhere in the record
+        Set<UUID> doctorIds = new HashSet<>();
+        Set<UUID> facilityIds = new HashSet<>();
+        diagnoses.forEach(d -> { doctorIds.add(d.getDoctorId()); facilityIds.add(d.getFacilityId()); });
+        prescriptions.forEach(p -> { doctorIds.add(p.getDoctorId()); facilityIds.add(p.getFacilityId()); });
+        allergies.forEach(a -> { doctorIds.add(a.getDoctorId()); facilityIds.add(a.getFacilityId()); });
+        visitNotes.forEach(v -> { doctorIds.add(v.getDoctorId()); facilityIds.add(v.getFacilityId()); });
+        Names names = names(doctorIds, facilityIds);
+
         return new PatientRecordResponse(
                 patientId,
-                diagnosisRepository.findByPatientIdOrderByDiagnosedAtDesc(patientId).stream().map(this::toResponse).toList(),
-                prescriptionRepository.findByPatientIdOrderByPrescribedAtDesc(patientId).stream().map(this::toResponse).toList(),
-                allergyRepository.findByPatientIdOrderByRecordedAtDesc(patientId).stream().map(this::toResponse).toList(),
-                visitNoteRepository.findByPatientIdOrderByVisitedAtDesc(patientId).stream().map(this::toResponse).toList());
+                diagnoses.stream().map(d -> toResponse(d, names)).toList(),
+                prescriptions.stream().map(p -> toResponse(p, names)).toList(),
+                allergies.stream().map(a -> toResponse(a, names)).toList(),
+                visitNotes.stream().map(v -> toResponse(v, names)).toList());
+    }
+
+    private record Names(Map<UUID, String> doctors, Map<UUID, String> facilities) {
+        String doctor(UUID id) {
+            return doctors.get(id);
+        }
+
+        String facility(UUID id) {
+            return facilities.get(id);
+        }
+    }
+
+    private Names names(Collection<UUID> doctorIds, Collection<UUID> facilityIds) {
+        return new Names(userService.getFullNames(doctorIds), facilityService.getFacilityNames(facilityIds));
+    }
+
+    private Names namesFor(UUID doctorId, UUID facilityId) {
+        return names(List.of(doctorId), List.of(facilityId));
     }
 
     private DiagnosisResponse toResponse(Diagnosis d) {
+        return toResponse(d, namesFor(d.getDoctorId(), d.getFacilityId()));
+    }
+
+    private DiagnosisResponse toResponse(Diagnosis d, Names n) {
         return new DiagnosisResponse(d.getId(), d.getPatientId(), d.getDoctorId(), d.getFacilityId(),
-                d.getCondition(), d.getNotes(), d.getTestResultId(), d.getDiagnosedAt());
+                d.getCondition(), d.getNotes(), d.getTestResultId(), d.getDiagnosedAt(),
+                n.doctor(d.getDoctorId()), n.facility(d.getFacilityId()));
     }
 
     private PrescriptionResponse toResponse(Prescription p) {
+        return toResponse(p, namesFor(p.getDoctorId(), p.getFacilityId()));
+    }
+
+    private PrescriptionResponse toResponse(Prescription p, Names n) {
         return new PrescriptionResponse(p.getId(), p.getPatientId(), p.getDoctorId(), p.getFacilityId(),
-                p.getMedication(), p.getDosage(), p.getDuration(), p.getDiagnosisId(), p.getPrescribedAt());
+                p.getMedication(), p.getDosage(), p.getDuration(), p.getDiagnosisId(), p.getPrescribedAt(),
+                n.doctor(p.getDoctorId()), n.facility(p.getFacilityId()));
     }
 
     private AllergyResponse toResponse(Allergy a) {
+        return toResponse(a, namesFor(a.getDoctorId(), a.getFacilityId()));
+    }
+
+    private AllergyResponse toResponse(Allergy a, Names n) {
         return new AllergyResponse(a.getId(), a.getPatientId(), a.getDoctorId(), a.getFacilityId(),
-                a.getAllergen(), a.getSeverity(), a.getRecordedAt());
+                a.getAllergen(), a.getSeverity(), a.getRecordedAt(),
+                n.doctor(a.getDoctorId()), n.facility(a.getFacilityId()));
     }
 
     private VisitNoteResponse toResponse(VisitNote v) {
+        return toResponse(v, namesFor(v.getDoctorId(), v.getFacilityId()));
+    }
+
+    private VisitNoteResponse toResponse(VisitNote v, Names n) {
         return new VisitNoteResponse(v.getId(), v.getPatientId(), v.getDoctorId(), v.getFacilityId(),
                 v.getBloodPressure(), v.getTemperature(), v.getHeartRate(), v.getRespiratoryRate(),
-                v.getOxygenSaturation(), v.getWeight(), v.getOtherVitals(), v.getNotes(), v.getVisitedAt());
+                v.getOxygenSaturation(), v.getWeight(), v.getOtherVitals(), v.getNotes(), v.getVisitedAt(),
+                n.doctor(v.getDoctorId()), n.facility(v.getFacilityId()));
     }
 }

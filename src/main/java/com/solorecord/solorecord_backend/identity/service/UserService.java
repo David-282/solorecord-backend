@@ -26,6 +26,8 @@ public interface UserService{
 
     UserContactResponse getUserContact(UUID id);
     CurrentUserResponse getCurrentUser(UUID id);
+    /** Full names for a set of users in one query. Unknown ids are left out of the map. */
+    java.util.Map<UUID, String> getFullNames(java.util.Collection<UUID> ids);
 
     List<UserResponse> getUserByFacilityId(UUID facilityId);
 

@@ -1,5 +1,6 @@
 package com.solorecord.solorecord_backend.lab.service;
 
+import com.solorecord.solorecord_backend.facility.service.FacilityService;
 import com.solorecord.solorecord_backend.events.model.AccessAttemptDeniedEvent;
 import com.solorecord.solorecord_backend.events.model.LabOrderCreatedEvent;
 import com.solorecord.solorecord_backend.events.model.RecordViewedEvent;
@@ -37,6 +38,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -49,6 +53,7 @@ public class LabServiceImpl implements LabService {
     private final PatientService patientService;
     private final UserService userService;
     private final EventPublisher eventPublisher;
+    private final FacilityService facilityService;
 
     @Override
     @Transactional
@@ -69,8 +74,7 @@ public class LabServiceImpl implements LabService {
     @Override
     @Transactional(readOnly = true)
     public List<TestOrderResponse> listPendingOrders(UUID facilityId) {
-        return orderRepository.findByFacilityIdAndStatusOrderByOrderedAtAsc(facilityId, OrderStatus.PENDING)
-                .stream().map(this::toResponse).toList();
+        return toOrderResponses(orderRepository.findByFacilityIdAndStatusOrderByOrderedAtAsc(facilityId, OrderStatus.PENDING));
     }
 
     @Override
@@ -204,8 +208,7 @@ public class LabServiceImpl implements LabService {
     }
 
     private List<TestResultResponse> completedResults(UUID patientId) {
-        return resultRepository.findByPatientIdAndStatusOrderByCompletedAtDesc(patientId, ResultStatus.COMPLETED)
-                .stream().map(this::toResponse).toList();
+        return toResultResponses(resultRepository.findByPatientIdAndStatusOrderByCompletedAtDesc(patientId, ResultStatus.COMPLETED));
     }
 
     /** Only the technician who entered a result can change or complete it. */
@@ -227,13 +230,49 @@ public class LabServiceImpl implements LabService {
     }
 
     private TestOrderResponse toResponse(TestOrder o) {
-        return new TestOrderResponse(o.getId(), o.getPatientId(), o.getDoctorId(), o.getFacilityId(),
-                o.getTestType(), o.getOtherTestName(), o.getNotes(), o.getStatus(), o.getOrderedAt());
+        return toOrderResponses(List.of(o)).get(0);
     }
 
     private TestResultResponse toResponse(TestResult r) {
-        return new TestResultResponse(r.getId(), r.getPatientId(), r.getLabTechId(), r.getFacilityId(),
+        return toResultResponses(List.of(r)).get(0);
+    }
+
+    /** Names for a whole list come from one lookup, not one per row. */
+    private List<TestOrderResponse> toOrderResponses(List<TestOrder> orders) {
+        Set<UUID> userIds = new HashSet<>();
+        Set<UUID> facilityIds = new HashSet<>();
+        orders.forEach(o -> {
+            userIds.add(o.getPatientId());
+            userIds.add(o.getDoctorId());
+            facilityIds.add(o.getFacilityId());
+        });
+        Map<UUID, String> users = userService.getFullNames(userIds);
+        Map<UUID, String> facilities = facilityService.getFacilityNames(facilityIds);
+        return orders.stream().map(o -> new TestOrderResponse(
+                o.getId(), o.getPatientId(), o.getDoctorId(), o.getFacilityId(),
+                o.getTestType(), o.getOtherTestName(), o.getNotes(), o.getStatus(), o.getOrderedAt(),
+                users.get(o.getPatientId()), users.get(o.getDoctorId()), facilities.get(o.getFacilityId()))).toList();
+    }
+
+    private List<TestResultResponse> toResultResponses(List<TestResult> results) {
+        Set<UUID> userIds = new HashSet<>();
+        Set<UUID> facilityIds = new HashSet<>();
+        results.forEach(r -> {
+            userIds.add(r.getPatientId());
+            userIds.add(r.getLabTechId());
+            if (r.getReviewingDoctorId() != null) {
+                userIds.add(r.getReviewingDoctorId());
+            }
+            facilityIds.add(r.getFacilityId());
+        });
+        Map<UUID, String> users = userService.getFullNames(userIds);
+        Map<UUID, String> facilities = facilityService.getFacilityNames(facilityIds);
+        return results.stream().map(r -> new TestResultResponse(
+                r.getId(), r.getPatientId(), r.getLabTechId(), r.getFacilityId(),
                 r.getTestOrderId(), r.getTestType(), r.getOtherTestName(), r.getResultValue(), r.getPositive(), r.getStatus(),
-                r.getEnteredAt(), r.getCompletedAt(), r.getReviewingDoctorId());
+                r.getEnteredAt(), r.getCompletedAt(), r.getReviewingDoctorId(),
+                users.get(r.getPatientId()), users.get(r.getLabTechId()),
+                r.getReviewingDoctorId() == null ? null : users.get(r.getReviewingDoctorId()),
+                facilities.get(r.getFacilityId()))).toList();
     }
 }

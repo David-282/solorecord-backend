@@ -18,4 +18,6 @@ public interface AccessGrantRepository extends JpaRepository<AccessGrant, UUID> 
 
     List<AccessGrant> findByDoctorIdOrderByCreatedAtDesc(UUID doctorId);
 
+    List<AccessGrant> findByPatientIdOrderByCreatedAtDesc(UUID patientId);
+
 }
