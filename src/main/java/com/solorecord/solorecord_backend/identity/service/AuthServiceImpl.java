@@ -1,5 +1,6 @@
 package com.solorecord.solorecord_backend.identity.service;
 
+import com.solorecord.solorecord_backend.facility.service.FacilityService;
 import com.solorecord.solorecord_backend.identity.exception.IncorrectPasswordException;
 import com.solorecord.solorecord_backend.identity.data.model.User;
 import com.solorecord.solorecord_backend.identity.data.repository.UserRepository;
@@ -8,6 +9,7 @@ import com.solorecord.solorecord_backend.identity.dto.response.AuthResponse;
 import com.solorecord.solorecord_backend.identity.exception.UserNotVerifiedException;
 import com.solorecord.solorecord_backend.identity.security.CustomUserDetails;
 import com.solorecord.solorecord_backend.identity.security.JwtUtil;
+import java.util.UUID;
 import lombok.AllArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -22,6 +24,7 @@ public class AuthServiceImpl implements AuthService{
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final FacilityService facilityService;
 
 
 
@@ -47,11 +50,17 @@ public class AuthServiceImpl implements AuthService{
                 token,
                 loggedUser.getUser().getRole().name(),
                 loggedUser.getUser().getId(),
-                user.getUsername()
-
+                user.getUsername(),
+                loggedUser.getUser().getFullName(),
+                loggedUser.getUser().getFacilityId(),
+                facilityNameOf(loggedUser.getUser().getFacilityId())
         );
     }
 
+
+    private String facilityNameOf(UUID facilityId) {
+        return facilityId == null ? null : facilityService.getFacilityName(facilityId);
+    }
 
     @Override
     public UserDetails loadUserByUsername(@NonNull String email) throws UsernameNotFoundException {

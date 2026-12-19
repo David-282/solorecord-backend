@@ -5,6 +5,7 @@ import com.solorecord.solorecord_backend.identity.dto.request.ActivateAccountReq
 import com.solorecord.solorecord_backend.identity.dto.request.CreateUserRequest;
 import com.solorecord.solorecord_backend.identity.dto.request.VerifyOtpRequest;
 import com.solorecord.solorecord_backend.identity.dto.response.RegisterResponse;
+import com.solorecord.solorecord_backend.identity.dto.response.CurrentUserResponse;
 import com.solorecord.solorecord_backend.identity.dto.response.UserContactResponse;
 import com.solorecord.solorecord_backend.identity.dto.response.UserResponse;
 
@@ -24,6 +25,7 @@ public interface UserService{
     void reactivateStaff(UUID userId, UUID adminId, UUID facilityId);
 
     UserContactResponse getUserContact(UUID id);
+    CurrentUserResponse getCurrentUser(UUID id);
 
     List<UserResponse> getUserByFacilityId(UUID facilityId);
 

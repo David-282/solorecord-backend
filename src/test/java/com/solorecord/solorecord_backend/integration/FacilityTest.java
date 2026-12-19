@@ -48,6 +48,13 @@ class FacilityTest extends IntegrationTestBase {
         String pending = getJson(ADMIN + "/pending", superToken(), 200);
         assertTrue(pending.contains(id.toString()));
         assertEquals(lgaId.toString(), firstOf(pending, "$[?(@.id=='" + id + "')].lgaId"));
+        // everything the super admin needs to verify the application is in the queue
+        String entry = "$[?(@.id=='" + id + "')]";
+        assertEquals("1 Road", firstOf(pending, entry + ".addressLine"));
+        assertEquals("Ada Admin", firstOf(pending, entry + ".adminFullName"));
+        assertEquals("08011111111", firstOf(pending, entry + ".adminPhone"));
+        assertFalse(firstOf(pending, entry + ".lgaName").isBlank());
+        assertFalse(firstOf(pending, entry + ".stateName").isBlank());
         Facility existing = createFacility(lga(21, 0));
         getJson(ADMIN + "/pending", existing.adminToken(), 403);
         getJson(ADMIN + "/pending", existing.doctorToken(), 403);
