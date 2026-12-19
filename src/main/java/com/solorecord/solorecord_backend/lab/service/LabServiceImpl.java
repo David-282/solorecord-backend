@@ -78,6 +78,14 @@ public class LabServiceImpl implements LabService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<TestResultResponse> listUnroutedResults(UUID facilityId) {
+        return toResultResponses(resultRepository
+                .findByFacilityIdAndStatusAndTestOrderIdIsNullAndReviewingDoctorIdIsNullOrderByCompletedAtDesc(
+                        facilityId, ResultStatus.COMPLETED));
+    }
+
+    @Override
     @Transactional
     public TestResultResponse enterOrderResult(UUID labTechId, UUID facilityId, UUID orderId, ResultValueRequest request) {
         // Another facility's order is "not found", the same as an order that doesn't exist.

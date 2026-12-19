@@ -113,11 +113,14 @@ public class NotificationService {
     }
 
     public void onTestResultCompleted(TestResultCompletedEvent event) {
-        // Lab-initiated results have no reviewing doctor yet; they are announced when routed.
-        if (event.reviewingDoctorId() == null) {
+        if (event.reviewingDoctorId() != null) {
+            notifyResultReady("result ready", event.reviewingDoctorId());
             return;
         }
-        notifyResultReady("result ready", event.reviewingDoctorId());
+        // A walk-in result has no doctor yet: the facility admins are asked to route it, and the
+        // patient is told something was added. Neither email names the test or the outcome.
+        notifyAdminsToRoute(event.facilityId());
+        notifyPatientOfWalkInResult(event.patientId(), event.facilityId());
     }
 
     public void onTestResultAssigned(TestResultAssignedEvent event) {
@@ -151,6 +154,32 @@ public class NotificationService {
 
     private static String readable(String condition) {
         return condition.replace('_', ' ').toLowerCase();
+    }
+
+    private void notifyAdminsToRoute(UUID facilityId) {
+        guarded("walk-in result routing", () -> {
+            for (UserResponse admin : userService.getUserByFacilityId(facilityId)) {
+                if ("FACILITY_ADMIN".equals(admin.getRole()) && admin.getStatus() == AccountStatus.ACTIVE) {
+                    dispatcher.dispatch(admin.getEmail(), admin.getFullName(),
+                            "A walk-in test result needs routing",
+                            "Hello " + admin.getFullName() + ",\n\n"
+                                    + "A lab result was completed at your facility without an ordering doctor. "
+                                    + "Open SoloRecord to route it to a doctor for review.");
+                }
+            }
+        });
+    }
+
+    private void notifyPatientOfWalkInResult(UUID patientId, UUID facilityId) {
+        guarded("walk-in result patient", () -> {
+            UserContactResponse patient = userService.getUserContact(patientId);
+            String facility = facilityService.getFacilityName(facilityId);
+            dispatcher.dispatch(patient.email(), patient.fullName(),
+                    "A test result was added to your record",
+                    "Hello " + patient.fullName() + ",\n\n"
+                            + "A new test result was added to your medical record at " + facility + ". "
+                            + "Open SoloRecord to view it. If you did not have a test there, contact the facility.");
+        });
     }
 
     private void notifyResultReady(String label, UUID doctorId) {

@@ -25,4 +25,8 @@ public interface TestResultRepository extends JpaRepository<TestResult, UUID> {
             TestType testType, ResultStatus status, LocalDateTime since, Collection<UUID> facilityIds);
 
     List<TestResult> findByPatientIdAndStatusOrderByCompletedAtDesc(UUID patientId, ResultStatus status);
+
+    /** Completed walk-in results (no order) that no doctor has been assigned to yet. */
+    List<TestResult> findByFacilityIdAndStatusAndTestOrderIdIsNullAndReviewingDoctorIdIsNullOrderByCompletedAtDesc(
+            UUID facilityId, ResultStatus status);
 }

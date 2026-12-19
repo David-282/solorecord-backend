@@ -42,7 +42,7 @@ public class PatientController {
     }
 
     @PostMapping("/lookup")
-    @PreAuthorize("hasRole('DOCTOR')")
+    @PreAuthorize("hasAnyRole('DOCTOR','LAB_TECHNICIAN')")
     public ResponseEntity<PatientLookUpResponse> patientLookUp (@RequestBody @Valid PatientLookUpRequest request){
         User user = getCurrentUser();
         return ResponseEntity.ok( patientLookUpService.lookup(user.getId(),user.getFacilityId(), request));
