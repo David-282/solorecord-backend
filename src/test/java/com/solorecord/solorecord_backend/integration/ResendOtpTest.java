@@ -54,12 +54,13 @@ class ResendOtpTest extends IntegrationTestBase {
         // unknown email, and a staff account
         String unknown = postJson(AUTH + "/resend-otp", null, emailBody(unique("ghost") + "@identity.test"), 200);
         Facility facility = createFacility(lga(24, 2));
+        int doctorBefore = codesSentTo(facility.doctorEmail()); // setup already sent the invited doctor an activation code
         postJson(AUTH + "/resend-otp", null, emailBody(facility.doctorEmail()), 200);
         postJson(AUTH + "/resend-otp", null, emailBody(SUPER_ADMIN_EMAIL), 200);
 
         settle();
         assertEquals(before, codesSentTo(verified.email()), "a verified account gets no new code");
-        assertEquals(0, mail.sentTo(facility.doctorEmail()).stream().filter(m -> m.body().contains("verification code")).count());
+        assertEquals(doctorBefore, codesSentTo(facility.doctorEmail()), "a staff account gets no sign-up code");
         assertEquals(str(known, "$.message"), str(unknown, "$.message"), "the answer must not reveal who is registered");
     }
 
