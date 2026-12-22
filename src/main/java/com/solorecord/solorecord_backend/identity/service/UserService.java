@@ -37,6 +37,9 @@ public interface UserService{
 
     void requestActivationCode(String email);
 
+    /** Sends a new sign-up code to a patient whose account is still waiting to be verified. */
+    void resendSignupOtp(String email);
+
     void activateAccount(ActivateAccountRequest request);
 
     void createStaff(StaffOnboardingRequest request, UUID facilityAdminId, UUID facilityId);
