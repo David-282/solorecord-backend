@@ -36,6 +36,13 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("message", "Account verified successfully. You may now log in."));
     }
 
+    @PostMapping("/resend-otp")
+    public ResponseEntity<Map<String, String>> resendOtp(@Valid @RequestBody ResendOtpRequest request) {
+        userService.resendSignupOtp(request.email());
+        return ResponseEntity.ok(Map.of(
+                "message", "If this account is awaiting verification, a new code has been sent to the email."));
+    }
+
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@RequestBody @Valid LoginRequest request) {
         AuthResponse response = authService.authenticateUser(request);

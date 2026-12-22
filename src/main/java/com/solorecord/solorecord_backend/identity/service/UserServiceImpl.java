@@ -217,6 +217,21 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    public void resendSignupOtp(String email) {
+        String validEmail = normalise(email);
+
+        // Count first, so real and fake emails are limited the same way.
+        otpService.checkRequestLimit(validEmail);
+
+        // Only a patient who has registered but not verified gets a code. Everything else is
+        // silently ignored, so this cannot be used to find out which emails are registered.
+        userRepository.findByEmail(validEmail)
+                .filter(u -> u.getRole() == Role.PATIENT)
+                .filter(u -> u.getStatus() == AccountStatus.PENDING_VERIFICATION)
+                .ifPresent(u -> otpService.generateAndSendOtp(validEmail));
+    }
+
+    @Override
     public void requestActivationCode(String email) {
         String validEmail = normalise(email);
 
