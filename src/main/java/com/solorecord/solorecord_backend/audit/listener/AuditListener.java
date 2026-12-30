@@ -96,6 +96,11 @@ public class AuditListener {
     }
 
     @EventListener
+    public void on(TestResultReviewedEvent e) {
+        audit.log(e.doctorId(), TEST_RESULT_REVIEWED, "TestResult", e.resultId(), e.patientId(), e.facilityId(), null);
+    }
+
+    @EventListener
     public void on(FacilityApprovedEvent e) {
         audit.log(e.reviewedBy(), FACILITY_APPROVED, "Facility", e.facilityId(), null, e.facilityId(), null);
     }

@@ -1,5 +1,7 @@
 package com.solorecord.solorecord_backend.lab.service;
 
+import com.solorecord.solorecord_backend.lab.data.model.OrderStatus;
+import com.solorecord.solorecord_backend.lab.data.model.ReviewFilter;
 import com.solorecord.solorecord_backend.lab.data.model.TestType;
 import com.solorecord.solorecord_backend.lab.dto.request.LabInitiatedResultRequest;
 import com.solorecord.solorecord_backend.lab.dto.request.ResultValueRequest;
@@ -39,6 +41,18 @@ public interface LabService {
     List<TestResultResponse> getResultsForDoctor(UUID doctorId, UUID facilityId, UUID patientId);
 
     List<TestResultResponse> getOwnResults(UUID patientId);
+
+    /**
+     * Completed results routed to this doctor, newest first, limited to patients the doctor still has
+     * active access to. A null filter returns both reviewed and unreviewed.
+     */
+    List<TestResultResponse> listAssignedResults(UUID doctorId, UUID facilityId, ReviewFilter filter);
+
+    /** Only the reviewing doctor can do this, and only with active access. Repeating it keeps the first time. */
+    TestResultResponse markReviewed(UUID doctorId, UUID facilityId, UUID resultId);
+
+    /** Orders this doctor placed, newest first. Patient names are masked once access is gone. */
+    List<TestOrderResponse> listOrdersForDoctor(UUID doctorId, UUID facilityId, OrderStatus status);
 
     /** Aggregate only, for outbreak detection: completed positive results of a type since a time. */
     long countPositiveCompletedResults(TestType testType, Collection<UUID> facilityIds, LocalDateTime since);

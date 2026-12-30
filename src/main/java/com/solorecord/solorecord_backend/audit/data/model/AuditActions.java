@@ -22,6 +22,7 @@ public final class AuditActions {
     public static final String TEST_RESULT_ENTERED = "TEST_RESULT_ENTERED";
     public static final String TEST_RESULT_COMPLETED = "TEST_RESULT_COMPLETED";
     public static final String TEST_RESULT_ROUTED = "TEST_RESULT_ROUTED";
+    public static final String TEST_RESULT_REVIEWED = "TEST_RESULT_REVIEWED";
 
     public static final String FACILITY_APPROVED = "FACILITY_APPROVED";
     public static final String FACILITY_REJECTED = "FACILITY_REJECTED";

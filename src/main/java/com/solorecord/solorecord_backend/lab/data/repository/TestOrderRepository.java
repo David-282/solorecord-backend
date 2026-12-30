@@ -14,5 +14,9 @@ public interface TestOrderRepository extends JpaRepository<TestOrder, UUID> {
 
     List<TestOrder> findByFacilityIdAndStatusOrderByOrderedAtAsc(UUID facilityId, OrderStatus status);
 
+    List<TestOrder> findTop200ByDoctorIdOrderByOrderedAtDesc(UUID doctorId);
+
+    List<TestOrder> findTop200ByDoctorIdAndStatusOrderByOrderedAtDesc(UUID doctorId, OrderStatus status);
+
     Optional<TestOrder> findByIdAndFacilityId(UUID id, UUID facilityId);
 }

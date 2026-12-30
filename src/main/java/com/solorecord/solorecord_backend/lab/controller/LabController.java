@@ -2,6 +2,8 @@ package com.solorecord.solorecord_backend.lab.controller;
 
 import com.solorecord.solorecord_backend.identity.data.model.User;
 import com.solorecord.solorecord_backend.identity.security.CustomUserDetails;
+import com.solorecord.solorecord_backend.lab.data.model.OrderStatus;
+import com.solorecord.solorecord_backend.lab.data.model.ReviewFilter;
 import com.solorecord.solorecord_backend.lab.dto.request.LabInitiatedResultRequest;
 import com.solorecord.solorecord_backend.lab.dto.request.ResultValueRequest;
 import com.solorecord.solorecord_backend.lab.dto.request.RouteResultRequest;
@@ -92,6 +94,30 @@ public class LabController {
         User admin = principal.getUser();
         return ResponseEntity.ok(labService.routeResult(
                 admin.getId(), admin.getFacilityId(), resultId, request.doctorId()));
+    }
+
+    @GetMapping("/results/assigned")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<List<TestResultResponse>> assignedResults(@RequestParam(required = false) ReviewFilter status,
+                                                                    @AuthenticationPrincipal CustomUserDetails principal) {
+        User doctor = principal.getUser();
+        return ResponseEntity.ok(labService.listAssignedResults(doctor.getId(), doctor.getFacilityId(), status));
+    }
+
+    @PatchMapping("/results/{resultId}/reviewed")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<TestResultResponse> markReviewed(@PathVariable UUID resultId,
+                                                           @AuthenticationPrincipal CustomUserDetails principal) {
+        User doctor = principal.getUser();
+        return ResponseEntity.ok(labService.markReviewed(doctor.getId(), doctor.getFacilityId(), resultId));
+    }
+
+    @GetMapping("/orders/mine")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<List<TestOrderResponse>> myOrders(@RequestParam(required = false) OrderStatus status,
+                                                            @AuthenticationPrincipal CustomUserDetails principal) {
+        User doctor = principal.getUser();
+        return ResponseEntity.ok(labService.listOrdersForDoctor(doctor.getId(), doctor.getFacilityId(), status));
     }
 
     @GetMapping("/patients/{patientId}/results")
