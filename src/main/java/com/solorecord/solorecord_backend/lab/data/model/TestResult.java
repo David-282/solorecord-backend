@@ -100,7 +100,8 @@ public class TestResult {
     /** Keeps the original time if it was already reviewed. */
     public void markReviewed() {
         if (reviewedAt == null) {
-            reviewedAt = LocalDateTime.now();
+            // Postgres keeps microseconds, so cut to that and the first response matches later reads.
+            reviewedAt = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         }
     }
 
