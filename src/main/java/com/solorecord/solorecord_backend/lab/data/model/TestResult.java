@@ -61,6 +61,9 @@ public class TestResult {
 
     private UUID reviewingDoctorId;
 
+    /** When the reviewing doctor marked this result as reviewed. Null until then. */
+    private LocalDateTime reviewedAt;
+
     public TestResult(UUID patientId, UUID labTechId, UUID facilityId, UUID testOrderId,
                       TestType testType, String otherTestName, String resultValue, Boolean positive,
                       UUID reviewingDoctorId) {
@@ -88,6 +91,18 @@ public class TestResult {
     public void markCompleted() {
         this.status = ResultStatus.COMPLETED;
         this.completedAt = LocalDateTime.now();
+    }
+
+    public boolean isReviewed() {
+        return reviewedAt != null;
+    }
+
+    /** Keeps the original time if it was already reviewed. */
+    public void markReviewed() {
+        if (reviewedAt == null) {
+            // Postgres keeps microseconds, so cut to that and the first response matches later reads.
+            reviewedAt = LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        }
     }
 
     public void routeTo(UUID doctorId) {

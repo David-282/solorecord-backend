@@ -5,6 +5,7 @@ import com.solorecord.solorecord_backend.events.model.AccessAttemptDeniedEvent;
 import com.solorecord.solorecord_backend.events.model.LabOrderCreatedEvent;
 import com.solorecord.solorecord_backend.events.model.RecordViewedEvent;
 import com.solorecord.solorecord_backend.events.model.TestResultAssignedEvent;
+import com.solorecord.solorecord_backend.events.model.TestResultReviewedEvent;
 import com.solorecord.solorecord_backend.events.model.TestResultEnteredEvent;
 import com.solorecord.solorecord_backend.events.model.TestResultCompletedEvent;
 import com.solorecord.solorecord_backend.events.publisher.EventPublisher;
@@ -12,6 +13,7 @@ import com.solorecord.solorecord_backend.identity.data.model.AccountStatus;
 import com.solorecord.solorecord_backend.identity.service.UserService;
 import com.solorecord.solorecord_backend.lab.data.model.OrderStatus;
 import com.solorecord.solorecord_backend.lab.data.model.ResultStatus;
+import com.solorecord.solorecord_backend.lab.data.model.ReviewFilter;
 import com.solorecord.solorecord_backend.lab.data.model.TestOrder;
 import com.solorecord.solorecord_backend.lab.data.model.TestResult;
 import com.solorecord.solorecord_backend.lab.data.model.TestType;
@@ -31,6 +33,7 @@ import com.solorecord.solorecord_backend.lab.exception.PatientNotFoundException;
 import com.solorecord.solorecord_backend.lab.exception.ResultNotFoundException;
 import com.solorecord.solorecord_backend.patient.service.AccessGrantService;
 import com.solorecord.solorecord_backend.patient.service.PatientService;
+import com.solorecord.solorecord_backend.patient.utility.NameMasker;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -199,6 +203,69 @@ public class LabServiceImpl implements LabService {
         return completedResults(patientId);
     }
 
+    // Not read-only: each patient whose results are shown is written to the audit trail, as in getResultsForDoctor.
+    @Override
+    @Transactional
+    public List<TestResultResponse> listAssignedResults(UUID doctorId, UUID facilityId, ReviewFilter filter) {
+        List<TestResult> found;
+        if (filter == ReviewFilter.UNREVIEWED) {
+            found = resultRepository.findTop200ByReviewingDoctorIdAndStatusAndReviewedAtIsNullOrderByCompletedAtDesc(
+                    doctorId, ResultStatus.COMPLETED);
+        } else if (filter == ReviewFilter.REVIEWED) {
+            found = resultRepository.findTop200ByReviewingDoctorIdAndStatusAndReviewedAtIsNotNullOrderByCompletedAtDesc(
+                    doctorId, ResultStatus.COMPLETED);
+        } else {
+            found = resultRepository.findTop200ByReviewingDoctorIdAndStatusOrderByCompletedAtDesc(
+                    doctorId, ResultStatus.COMPLETED);
+        }
+        // Consent is checked once per patient, not once per result.
+        Map<UUID, Boolean> access = new HashMap<>();
+        List<TestResult> visible = found.stream()
+                .filter(r -> access.computeIfAbsent(r.getPatientId(),
+                        pid -> accessGrantService.hasActiveAccess(doctorId, facilityId, pid)))
+                .toList();
+        visible.stream().map(TestResult::getPatientId).distinct()
+                .forEach(pid -> eventPublisher.publish(RecordViewedEvent.of(doctorId, pid, facilityId, "LAB_RESULTS")));
+        return toResultResponses(visible);
+    }
+
+    @Override
+    @Transactional
+    public TestResultResponse markReviewed(UUID doctorId, UUID facilityId, UUID resultId) {
+        // Someone else's result is "not found", the same as one that doesn't exist.
+        TestResult result = resultRepository.findByIdAndReviewingDoctorId(resultId, doctorId)
+                .orElseThrow(() -> new ResultNotFoundException("Result not found"));
+        if (!result.isCompleted()) {
+            throw new InvalidLabStateException("Only completed results can be marked as reviewed");
+        }
+        if (!accessGrantService.hasActiveAccess(doctorId, facilityId, result.getPatientId())) {
+            eventPublisher.publish(AccessAttemptDeniedEvent.of(doctorId, result.getPatientId(), facilityId, "review a lab result"));
+            throw new LabAccessDeniedException("You do not have active access to this patient's record");
+        }
+        if (!result.isReviewed()) {
+            result.markReviewed();
+            eventPublisher.publish(TestResultReviewedEvent.of(result.getId(), result.getPatientId(), doctorId, facilityId));
+        }
+        return toResponse(result);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TestOrderResponse> listOrdersForDoctor(UUID doctorId, UUID facilityId, OrderStatus status) {
+        List<TestOrder> orders = status == null
+                ? orderRepository.findTop200ByDoctorIdOrderByOrderedAtDesc(doctorId)
+                : orderRepository.findTop200ByDoctorIdAndStatusOrderByOrderedAtDesc(doctorId, status);
+        Map<UUID, Boolean> access = new HashMap<>();
+        List<TestOrderResponse> responses = toOrderResponses(orders);
+        return responses.stream().map(o -> access.computeIfAbsent(o.patientId(),
+                        pid -> accessGrantService.hasActiveAccess(doctorId, facilityId, pid))
+                ? o
+                : new TestOrderResponse(o.id(), o.patientId(), o.doctorId(), o.facilityId(), o.testType(),
+                        o.otherTestName(), o.notes(), o.status(), o.orderedAt(),
+                        NameMasker.mask(o.patientName()), o.doctorName(), o.facilityName()))
+                .toList();
+    }
+
     @Override
     @Transactional(readOnly = true)
     public long countPositiveCompletedResults(TestType testType, Collection<UUID> facilityIds, LocalDateTime since) {
@@ -278,7 +345,7 @@ public class LabServiceImpl implements LabService {
         return results.stream().map(r -> new TestResultResponse(
                 r.getId(), r.getPatientId(), r.getLabTechId(), r.getFacilityId(),
                 r.getTestOrderId(), r.getTestType(), r.getOtherTestName(), r.getResultValue(), r.getPositive(), r.getStatus(),
-                r.getEnteredAt(), r.getCompletedAt(), r.getReviewingDoctorId(),
+                r.getEnteredAt(), r.getCompletedAt(), r.getReviewingDoctorId(), r.getReviewedAt(),
                 users.get(r.getPatientId()), users.get(r.getLabTechId()),
                 r.getReviewingDoctorId() == null ? null : users.get(r.getReviewingDoctorId()),
                 facilities.get(r.getFacilityId()))).toList();
