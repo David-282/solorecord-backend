@@ -1,6 +1,7 @@
 package com.solorecord.solorecord_backend.lab.service;
 
 import com.solorecord.solorecord_backend.lab.data.model.OrderStatus;
+import com.solorecord.solorecord_backend.lab.data.model.ResultStatus;
 import com.solorecord.solorecord_backend.lab.data.model.ReviewFilter;
 import com.solorecord.solorecord_backend.lab.data.model.TestType;
 import com.solorecord.solorecord_backend.lab.dto.request.LabInitiatedResultRequest;
@@ -24,6 +25,12 @@ public interface LabService {
     TestOrderResponse createOrder(UUID doctorId, UUID facilityId, TestOrderRequest request);
 
     List<TestOrderResponse> listPendingOrders(UUID facilityId);
+
+    /**
+     * The results this technician entered, newest first. PENDING ones are drafts that can still be edited
+     * and completed. A null status returns both.
+     */
+    List<TestResultResponse> listResultsForLabTech(UUID labTechId, ResultStatus status);
 
     /** Completed walk-in results at this facility still waiting for the admin to route them to a doctor. */
     List<TestResultResponse> listUnroutedResults(UUID facilityId);
