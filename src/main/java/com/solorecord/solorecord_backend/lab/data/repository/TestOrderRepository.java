@@ -12,7 +12,7 @@ import java.util.UUID;
 @Repository
 public interface TestOrderRepository extends JpaRepository<TestOrder, UUID> {
 
-    List<TestOrder> findTop200ByFacilityIdAndStatusOrderByOrderedAtAsc(UUID facilityId, OrderStatus status);
+    List<TestOrder> findByFacilityIdAndStatusOrderByOrderedAtAsc(UUID facilityId, OrderStatus status);
 
     List<TestOrder> findTop200ByDoctorIdOrderByOrderedAtDesc(UUID doctorId);
 

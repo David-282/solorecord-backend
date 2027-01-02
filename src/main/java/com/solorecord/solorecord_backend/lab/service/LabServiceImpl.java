@@ -78,7 +78,7 @@ public class LabServiceImpl implements LabService {
     @Override
     @Transactional(readOnly = true)
     public List<TestOrderResponse> listPendingOrders(UUID facilityId) {
-        return toOrderResponses(orderRepository.findTop200ByFacilityIdAndStatusOrderByOrderedAtAsc(facilityId, OrderStatus.PENDING));
+        return toOrderResponses(orderRepository.findByFacilityIdAndStatusOrderByOrderedAtAsc(facilityId, OrderStatus.PENDING));
     }
 
     @Override
