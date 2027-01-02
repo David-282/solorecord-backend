@@ -3,6 +3,7 @@ package com.solorecord.solorecord_backend.lab.controller;
 import com.solorecord.solorecord_backend.identity.data.model.User;
 import com.solorecord.solorecord_backend.identity.security.CustomUserDetails;
 import com.solorecord.solorecord_backend.lab.data.model.OrderStatus;
+import com.solorecord.solorecord_backend.lab.data.model.ResultStatus;
 import com.solorecord.solorecord_backend.lab.data.model.ReviewFilter;
 import com.solorecord.solorecord_backend.lab.dto.request.LabInitiatedResultRequest;
 import com.solorecord.solorecord_backend.lab.dto.request.ResultValueRequest;
@@ -42,6 +43,13 @@ public class LabController {
     @PreAuthorize("hasRole('LAB_TECHNICIAN')")
     public ResponseEntity<List<TestOrderResponse>> pendingOrders(@AuthenticationPrincipal CustomUserDetails principal) {
         return ResponseEntity.ok(labService.listPendingOrders(principal.getUser().getFacilityId()));
+    }
+
+    @GetMapping("/results/mine")
+    @PreAuthorize("hasRole('LAB_TECHNICIAN')")
+    public ResponseEntity<List<TestResultResponse>> myResults(@RequestParam(required = false) ResultStatus status,
+                                                              @AuthenticationPrincipal CustomUserDetails principal) {
+        return ResponseEntity.ok(labService.listResultsForLabTech(principal.getUser().getId(), status));
     }
 
     @PostMapping("/orders/{orderId}/results")

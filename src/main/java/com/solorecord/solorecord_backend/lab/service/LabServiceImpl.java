@@ -83,6 +83,15 @@ public class LabServiceImpl implements LabService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<TestResultResponse> listResultsForLabTech(UUID labTechId, ResultStatus status) {
+        List<TestResult> found = status == null
+                ? resultRepository.findTop200ByLabTechIdOrderByEnteredAtDesc(labTechId)
+                : resultRepository.findTop200ByLabTechIdAndStatusOrderByEnteredAtDesc(labTechId, status);
+        return toResultResponses(found);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<TestResultResponse> listUnroutedResults(UUID facilityId) {
         return toResultResponses(resultRepository
                 .findByFacilityIdAndStatusAndTestOrderIdIsNullAndReviewingDoctorIdIsNullOrderByCompletedAtDesc(

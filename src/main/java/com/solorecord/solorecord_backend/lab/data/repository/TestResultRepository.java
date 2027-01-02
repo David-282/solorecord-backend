@@ -26,6 +26,10 @@ public interface TestResultRepository extends JpaRepository<TestResult, UUID> {
 
     List<TestResult> findByPatientIdAndStatusOrderByCompletedAtDesc(UUID patientId, ResultStatus status);
 
+    List<TestResult> findTop200ByLabTechIdOrderByEnteredAtDesc(UUID labTechId);
+
+    List<TestResult> findTop200ByLabTechIdAndStatusOrderByEnteredAtDesc(UUID labTechId, ResultStatus status);
+
     List<TestResult> findTop200ByReviewingDoctorIdAndStatusOrderByCompletedAtDesc(UUID doctorId, ResultStatus status);
 
     List<TestResult> findTop200ByReviewingDoctorIdAndStatusAndReviewedAtIsNullOrderByCompletedAtDesc(
